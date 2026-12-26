@@ -1,0 +1,43 @@
+# Chadoku
+
+Un jeu de logique pour iPhone, jouable dans le navigateur : **https://optim-m.github.io/chadoku/**
+
+![Accueil, une grille en cours et une grille extrême](apercu.png)
+
+## Règles
+
+- Un chat par couleur, un par ligne et un par colonne.
+- Deux chats ne se touchent jamais, même en diagonale.
+- Un tap barre une case, un glissement en barre plusieurs, un double tap tente un chat.
+- Une erreur coûte un poisson sur trois. Sans poisson, la grille est perdue.
+
+Le jeu compte 300 niveaux, six styles de grilles, un mode au hasard et des grilles extrêmes. Chaque grille a une seule solution, qui se trouve sans deviner.
+
+## Installer sur l'iPhone
+
+Ouvrir le lien dans Safari, puis Partager et « Sur l'écran d'accueil ». Le jeu marche ensuite hors ligne. La progression reste sur l'appareil.
+
+## Organisation
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/` | Le jeu : règles et indices (`logic.js`), grilles (`levels.js`), dessins (`cats.js`), animations (`fx.js`), partie (`game.js`) |
+| `web/` | Ce qu'ajoute la version en ligne : hors ligne, installation, icône, police |
+| `docs/` | La version en ligne, fabriquée par `npm run build` et servie par GitHub Pages. Ne pas la modifier à la main |
+| `tools/` | Fabrication de la version en ligne et des grilles |
+| `test/` | Essais dans un iPhone simulé (Playwright) |
+
+## Modifier le jeu
+
+```
+npm install
+npx playwright install chromium
+npm run build
+npm test
+```
+
+Refaire les grilles : `node tools/generate.js 5` remplit la réserve pendant cinq minutes, puis `node tools/colorize.js` choisit les grilles et écrit `src/levels.js`. Il faut alors augmenter `GRIDS` dans `src/game.js`.
+
+## Crédits
+
+Police [Fredoka](https://github.com/hafontia/Fredoka-One), sous licence SIL Open Font 1.1 (texte dans `web/fredoka-OFL.txt`).

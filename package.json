@@ -1,0 +1,13 @@
+{
+  "name": "chadoku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jeu de logique : trouver les chats cachés dans la grille",
+  "scripts": {
+    "build": "node tools/build-web.js",
+    "test": "node test/levels.js && node test/gestures.js && node test/save.js && node test/anim.js && node test/bugs.js && node test/parcours.js && node test/web.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

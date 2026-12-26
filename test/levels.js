@@ -1,0 +1,14 @@
+// Chaque grille : bon nombre de couleurs, zones d'un seul tenant, solution unique, soluble par déduction, difficulté annoncée tenue. Et le rythme du parcours.
+const L = require('../src/logic.js'), D = require('../src/levels.js'), { TIER } = require('../tools/plan.js'); let bad = 0; const seen = new Set(), t = {}, e = (w, m) => { bad++; console.log(w, m); };
+function check(s, who, kind, rank, pic) {
+  const n = Math.sqrt(s.length), ids = [...new Set(s)].filter(c => c !== '.'), reg = [...s].map(x => ids.indexOf(x)); if (n % 1 || ids.length !== n) e(who, 'couleurs'); if (L.solve(n, reg, 3).count !== 1) e(who, 'solutions');
+  const g = L.grade(n, reg), T = TIER[rank], sol = L.solve(n, reg, 1).sols[0]; if (!g) return e(who, 'ne se déduit pas'); if (g.cats.some(c => sol[c / n | 0] !== c % n)) e(who, 'déduction fausse'); if (g.score < T.lo || g.score > T.hi || g.max > T.cap) e(who, `effort ${g.score}, technique ${g.max}, annoncé ${rank}`); if (g.deep > 4) e(who, 'supposition trop longue');
+  for (let id = 0; id < n; id++) { const cells = new Set(reg.flatMap((x, c) => x === id ? [c] : [])), q = [[...cells][0]]; cells.delete(q[0]); while (q.length) { const c = q.pop(); for (const x of [c % n ? c - 1 : -1, c % n < n - 1 ? c + 1 : -1, c - n, c + n]) if (cells.delete(x)) q.push(x); } if (cells.size) e(who, 'zone coupée'); }
+  if ((kind === 'g') !== s.includes('.')) e(who, 'trous'); if ((kind === 'd') !== !!pic) e(who, 'dessin sans nom'); if (pic && [...pic[1]].some(c => !s.includes(c))) e(who, 'couleur du dessin absente'); if (kind === 't') { const m = {}; reg.forEach((z, c) => { const o = reg[n * n - 1 - c]; if ((m[z] ??= o) !== o) m.x = 1; }); if (m.x) e(who, 'pas symétrique'); }
+  if (seen.has(s)) e(who, 'doublon'); seen.add(s); (t[rank] ||= []).push(g);
+}
+D.LEVELS.forEach((s, i) => check(s, 'niveau ' + (i + 1), D.KINDS[i], +D.RANKS[i], D.PICS[i + 1])); D.BANK.forEach((s, i) => check(s, 'réserve ' + i, D.BANK_KINDS[i], 1 + (i / 80 | 0), D.PICS['b' + i]));
+for (let i = 1; i < 300; i++) { const r = +D.RANKS[i], p = +D.RANKS[i - 1]; if (p > 3 && r > 2) e('niveau ' + (i + 1), 'pas de pause après un défi'); if (i > 10 && D.KINDS[i] === D.KINDS[i - 1]) e('niveau ' + (i + 1), 'même style deux fois'); }
+const x = [...D.RANKS].flatMap((r, i) => r === '5' ? [i + 1] : []); console.log(D.LEVELS.length, 'niveaux et', D.BANK.length, 'en réserve,', bad, 'erreurs ; extrêmes :', x.join(' '));
+for (const r in t) { const h = {}, s = t[r].map(g => g.score).sort((a, b) => a - b); t[r].forEach(g => h[g.max] = (h[g.max] || 0) + 1); console.log('difficulté', r, ':', t[r].length, 'grilles, effort', s[0], 'à', s[s.length - 1], ', médiane', s[s.length >> 1], ', technique la plus dure', JSON.stringify(h), ', déductions', Math.round(t[r].reduce((a, g) => a + g.steps, 0) / t[r].length)); }
+process.exit(bad ? 1 : 0);
