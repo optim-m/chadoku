@@ -23,7 +23,7 @@ Ouvrir le lien dans Safari, puis Partager et « Sur l'écran d'accueil ». Le je
 | --- | --- |
 | `src/` | Le jeu : règles et indices (`logic.js`), grilles (`levels.js`), dessins (`cats.js`), animations (`fx.js`), partie (`game.js`) |
 | `web/` | Ce qu'ajoute la version en ligne : hors ligne, installation, icône, police |
-| `tools/` | Fabrication de la version en ligne et des grilles |
+| `tools/` | Fabrication de la version en ligne et des grilles ; dessin des chats (`tools/chats/`) |
 | `test/` | Essais dans un iPhone simulé (Playwright) |
 
 Les autres fichiers à la racine (`index.html`, `game.js`, `sw.js`, icônes…) sont la version en ligne, servie par GitHub Pages. `npm run build` les fabrique depuis `src/` et `web/` : ne pas les modifier à la main.
@@ -40,6 +40,8 @@ npm test
 À chaque livraison, augmenter `VERSION` dans `src/game.js` et `version` dans `package.json` : le numéro s'affiche sur l'accueil et dans les réglages.
 
 Changer les couleurs sans toucher aux grilles : modifier `--c0` à `--c9` dans `src/index.html` et `PAL` dans `tools/colorize.js`, puis `node tools/colorize.js repeindre`. `node test/lisible.js` vérifie que les dix couleurs restent assez éloignées.
+
+Changer les chats : `tools/chats/dessin.js` dessine une tête en SVG (dix pelages), `poses.js` liste les trente mimiques. `node tools/chats/essai.js /tmp/chats.png` en montre une planche, puis `node tools/chats/planches.js` écrit les images de `src/` (il faut Python et Pillow).
 
 Refaire les grilles : `node tools/generate.js 5` remplit la réserve pendant cinq minutes, puis `node tools/colorize.js` choisit les grilles et écrit `src/levels.js`. Il faut alors augmenter `GRIDS` dans `src/game.js`.
 

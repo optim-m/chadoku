@@ -4,11 +4,11 @@ const $ = id => document.getElementById(id);
 // Mise à jour tombée pendant l'ouverture : ancienne page, nouveaux scripts. On recharge, une seule fois.
 if (typeof Fx === 'undefined') try { if (!sessionStorage.mix) { sessionStorage.mix = 1; location.reload(); } } catch { }
 document.body.insertAdjacentHTML('afterbegin', Art.sprite);
-const use = Art.use;
-const VERSION = '1.2', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
+const use = Art.use; Art.load();
+const VERSION = '1.3', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
 const EMPTY = 0, CROSS = 1, CAT = 2, BAD = 3, HOLE = 4, GHOST = 5;
 const LIVES = 3;
-const COLOR = ['rouge', 'orange', 'jaune', 'verte', 'turquoise', 'bleue', 'violette', 'canard', 'rose', 'grise'];   // dix noms différents : jamais deux nuances d'une même couleur
+const COLOR = ['framboise', 'orange', 'jaune', 'verte', 'cyan', 'bleue', 'violette', 'canard', 'rose', 'marron'];   // dix noms différents : jamais deux nuances d'une même couleur
 const AIDES = [['cat', 'tReveal', 'catwink', 'Révéler'], ['bulb', 'tHint', 'bulb', 'Indice'], ['mouse', 'tMouse', 'mouse', 'Souris'], ['undo', 'tUndo', 'undo', 'Annuler']];
 const EMPTY_STOCK = { cat: 'Plus de chat à révéler. Un niveau sans erreur en rapporte un.', bulb: 'Plus d\'indice. Chaque nouveau niveau réussi en rapporte un.', mouse: 'Plus de souris. Tous les 5 niveaux réussis, tu en gagnes une.', undo: 'Plus d\'annulation. Chaque nouveau niveau réussi en rapporte une.' };
 const POSTER = 'fffgggfdffggfdfggiddfbiiddjiiidjjjii';   // grille 6×6 montrée, résolue, sur l'accueil
@@ -102,7 +102,7 @@ function open(no, resume) {
   if (!isRnd(no)) S.cur = no; since = Date.now(); delete $('strip').dataset.no; delete $('strip').dataset.key;   // la bande de têtes repart de la grille
   persist();
   const from = $('game').hidden; $('home').hidden = true; $('game').hidden = false; $('board').classList.remove('lost', 'dimmed', 'bare');
-  lastCat = found()[0] ?? 0; $('board').classList.remove('draft'); $('tDraft').classList.remove('on'); $('tDraft').setAttribute('aria-pressed', false); $('tDraft').hidden = L.rank < 4; $('tools').classList.toggle('five', L.rank > 3); drawBoard(); autoCross(null); hud(); Fx.deal(cells, L.n);
+  lastCat = found()[0] ?? 0; $('board').classList.remove('draft'); $('tDraft').classList.remove('on'); $('tDraft').setAttribute('aria-pressed', false); $('tDraft').hidden = L.rank < 4; $('tools').classList.toggle('five', L.rank > 3); drawBoard(); autoCross(null); lit = new Set(full()); hud(); Fx.deal(cells, L.n);
   if (from) { for (const id of ['back', 'sLevel', 'lives', 'sScore', 'gear', 'rules']) Fx.rise($(id), -14); [...$('tools').children].forEach((b, i) => Fx.rise(b, 22, 60 + i * 45)); } else Fx.bump($('sLevel').lastChild);
   say(Object.keys(S.done).length < 3 && (isRnd(no) ? !S.rnd.best : L.kind === 'm') ? 'Tap : barrer. Glisser : barrer plusieurs cases. Double tap : tenter un chat.' : L.rank > 4 ? `${KIND[L.kind][0]} extrême. Tout se déduit, rien ne se devine. Le brouillon sert à supposer sans risque.` : KIND[L.kind][1] ? `${KIND[L.kind].join(' : ')}` : `Trouve les ${L.n} chats.`);
   if (found().length === L.n) win(); else if (G.lives < 1) lose();
@@ -127,18 +127,19 @@ function paint(c, delay = null, from = EMPTY) {   // delay : attente avant l'ani
   const el = cells[c], v = G.st[c]; if (v === HOLE) return el.setAttribute('aria-label', where(c)); el.classList.toggle('no', v === CROSS); el.classList.toggle('cat', v === CAT); el.classList.toggle('bad', v === BAD); el.classList.toggle('ghost', v === GHOST); el.classList.toggle('new', !!G.keep && G.keep.st[c] !== v);
   const soft = !!el.querySelector('.soft');
   el.innerHTML = v === EMPTY ? '' : v === CAT || v === GHOST ? Art.kit(L.color[c]) : v === CROSS && el.classList.contains('new') ? Fx.SOFT : v === BAD ? Fx.BAD : Fx.X;
-  if (delay !== null) { if (v === CROSS || v === BAD) Fx.draw(el, delay, K?.drag); else if (v === EMPTY && from === CROSS && !unseen(c)) Fx.rub(air, L.n, c, L.color[c], soft, delay); }
+  if (delay !== null) { if (v === CROSS || v === BAD) Fx.draw(el, delay); else if (v === EMPTY && from === CROSS && !unseen(c)) Fx.rub(air, el, L.n, c, L.color[c], soft, delay); }
   el.setAttribute('aria-label', `${where(c)}, ${['vide', 'barrée', 'chat trouvé', 'pas de chat ici', '', 'chat supposé'][v]}`);
 }
 const unseen = c => performance.now() < (cells[c].due || 0);          // croix décidée, mais pas encore tracée à l'écran
 function put(c, v, delay = 0) { if (G.st[c] === v) return; const from = G.st[c]; G.st[c] = v; paint(c, delay, from); cells[c].due = v === CROSS && delay && !Fx.off() ? performance.now() + delay + 200 : 0; }
 const once = (el, key, f) => { if (el.dataset.key !== key) { el.dataset.key = key; f(); } };   // ne redessine que ce qui change, pour ne pas couper une animation
 function hud() {
-  $('sLevel').firstChild.data = isRnd(G.no) ? 'Hasard' : L.rank > 3 ? RANK[L.rank] : 'Niveau'; $('sLevel').classList.toggle('hot', L.rank > 3); $('sLevel').classList.toggle('word', isRnd(G.no)); $('sLevel').lastChild.textContent = isRnd(G.no) ? RANK[L.rank] : G.no; if ($('sScore').dataset.no !== '' + G.no || !G.score) { $('sScore').dataset.no = G.no; $('sScore').dataset.key = '' + G.score; clearInterval($('sScore').lastChild.run); $('sScore').lastChild.textContent = G.score; } else once($('sScore'), '' + G.score, () => Fx.count($('sScore').lastChild, G.score));
+  $('sLevel').firstChild.data = isRnd(G.no) ? 'Hasard' : L.rank > 3 ? RANK[L.rank] : 'Niveau'; $('sLevel').classList.toggle('hot', L.rank > 3); $('sLevel').classList.toggle('word', isRnd(G.no)); $('sLevel').lastChild.textContent = isRnd(G.no) ? RANK[L.rank] : G.no; if ($('sScore').dataset.no !== '' + G.no || !G.score) { $('sScore').dataset.no = G.no; $('sScore').dataset.key = '' + G.score; Fx.halt($('sScore').lastChild); $('sScore').lastChild.textContent = G.score; } else once($('sScore'), '' + G.score, () => Fx.count($('sScore').lastChild, G.score, 400, Fx.ARRIVE));   // le score attend l'étoile qui part du chat
   once($('lives'), '' + G.lives, () => { $('lives').innerHTML = [0, 1, 2].map(i => use(i < G.lives ? 'fish' : 'bone')).join(''); $('lives').setAttribute('aria-label', `${G.lives} poisson${G.lives > 1 ? 's' : ''} sur ${LIVES}`); });
   const ok = new Set(found().map(c => L.color[c]));
-  once($('strip'), G.no + ':' + [...ok].sort(), () => { const s = $('strip'); if (s.dataset.no !== '' + G.no || !ok.size) { s.dataset.no = G.no; s.innerHTML = L.pal.map(k => `<i class="k${k}">${use('sil')}</i>`).join(''); }
-    L.pal.forEach((k, i) => { if (ok.has(k) && !s.children[i].querySelector('b')) s.children[i].insertAdjacentHTML('beforeend', use('cat' + k) + '<b></b>'); });   // on ajoute sans refaire la bande, un autre chat y arrive peut-être
+  once($('strip'), G.no + ':' + [...ok].sort(), () => { const s = $('strip'); if (s.dataset.no !== '' + G.no || !ok.size) { s.dataset.no = G.no; s.innerHTML = L.pal.map(k => `<i class="k${k}">${use('sil')}</i>`).join(''); s.dataset.fresh = 1; }
+    L.pal.forEach((k, i) => { if (ok.has(k) && !s.children[i].querySelector('b')) s.children[i].insertAdjacentHTML('beforeend', use('cat' + k) + '<b></b>'); }); const sort = () => L.pal.forEach((k, i) => { s.children[i].style.order = ok.has(k) ? 0 : 1; });   // les chats trouvés se rangent à gauche
+    if (s.dataset.fresh) { delete s.dataset.fresh; sort(); } else later(() => Fx.slide([...s.children], sort), Fx.off() ? 0 : 760);   // on ajoute sans refaire la bande, un autre chat y arrive peut-être
     $('strip').setAttribute('aria-label', `${ok.size} chat${ok.size > 1 ? 's trouvés' : ' trouvé'} sur ${L.n}`); });
   for (const [k, id] of AIDES) { const n = k === 'undo' && G.keep ? Infinity : stock(k), b = $(id), e = b.querySelector('em'), s = n === Infinity ? '∞' : '' + n; if (e.textContent !== s) { if (e.textContent) Fx.bump(e, 1.5); e.textContent = s; } b.classList.toggle('off', !n || (k === 'undo' && !G.undo.length)); b.setAttribute('aria-label', `${b.dataset.t}, ${n === Infinity ? 'illimité' : 'il en reste ' + n}`); }
 }
@@ -148,14 +149,14 @@ const say = t => { if (t && $('msg').textContent !== t) Fx.rise($('msg'), 6); $(
 function attempt(c) {
   if (over) return; if (G.keep) return guess(c); if (G.st[c] > CROSS) return;
   if (L.sol.has(c)) return catch_(c, 100);
-  put(c, BAD, Fx.off() ? 0 : 230); G.lives--; sound('bad'); hud(); persist();
-  Fx.miss(air, cells[c], Fx.spot(L.n, c), $('lives').children[G.lives]); Fx.look(cells, L.n, c, 1100);
-  if (G.lives < 1) { over = true; S[slot(G.no)] = null; if (isRnd(G.no)) S.rnd.s = 0; save(); say('Raté, et c\'était le dernier poisson.'); return later(lose, 1000); }
+  put(c, BAD, Fx.off() ? 0 : Fx.MISS - 60); G.lives--; sound('bad'); hud(); persist();
+  Fx.miss(air, cells[c], Fx.spot(L.n, c), $('lives').children[G.lives], G.lives < 1); Fx.look(cells, L.n, c, 1100);
+  if (G.lives < 1) { over = true; S[slot(G.no)] = null; if (isRnd(G.no)) S.rnd.s = 0; save(); say('Raté, et c\'était le dernier poisson.'); return later(lose, 1500); }
   say(`Raté, pas de chat ici. Il reste ${G.lives} poisson${G.lives > 1 ? 's' : ''}.`);
 }
 function catch_(c, pts) {
-  put(c, CAT); lastCat = c; G.score += pts; hud(); Fx.found(air, cells[c], L.n, c, L.color[c], pts, 0, $('strip').children[L.reg[c]]); Fx.look(cells, L.n, c, found().length === L.n ? 600 : 1400);
-  autoCross(c); sound('meow', L.color[c]); persist();
+  put(c, CAT); lastCat = c; G.score += pts; hud(); Fx.found(air, cells[c], L.n, c, L.color[c], pts, $('strip').children[L.reg[c]], $('sScore').lastChild); Fx.look(cells, L.n, c, found().length === L.n ? 600 : 1400);
+  autoCross(c); shine(c, 820); sound('meow', L.color[c]); persist();
   say(`${CATS[L.color[c]].name} était là !`);
   if (found().length === L.n) { over = true; record(); later(win, 1000); }
   else if (!S.set.auto && !S.set.asked) later(offerAuto, 900);
@@ -190,14 +191,26 @@ function draft(on) {
   hud(); persist();
 }
 const blocked = cats => [...new Set(cats.flatMap(c => [...L.logic.conflicts[c]]))].filter(c => G.st[c] === EMPTY);
-function cross(list, delays) { if (!list.length) return; G.undo.push(list.map(c => [c, G.st[c], CROSS])); list.forEach((c, i) => { put(c, CROSS, delays ? delays[i] : i * 45); if (i && i < 12) later(() => sound('step', i), delays ? delays[i] : i * 45); }); }
+function cross(list, delays) { if (!list.length) return; G.undo.push(list.map(c => [c, G.st[c], CROSS])); list.forEach((c, i) => { put(c, CROSS, delays ? delays[i] : i * 45); if (i && i < 12) later(() => sound('step', i), delays ? delays[i] : i * 45); }); shine(list[0], 150 + (delays ? Math.max(...delays) : list.length * 45)); }
 /* Barrage automatique, hors de la pile d'annulation. La partie change tout de suite ; à l'écran, les croix partent
    du chat trouvé (from) et gagnent la grille de proche en proche. Avec null, elles sont posées sans animation. */
 function autoCross(from) {
   if (!S.set.auto) return; const cats = found(), list = blocked(cats), n = L.n; if (!list.length) return;
   const far = c => Math.min(...(from >= 0 ? [from] : cats).map(k => Math.hypot(k % n - c % n, (k / n | 0) - (c / n | 0)))), wait = from >= 0 ? 320 : 60, steps = new Set();
   for (const c of list) { if (from === null) { G.st[c] = CROSS; paint(c); continue; } const d = far(c); put(c, CROSS, wait + d * 40); steps.add(Math.round(d)); }
-  if (from === null) return; (from >= 0 ? [from] : cats).forEach(c => Fx.sweep(air.previousSibling, n, c, wait - 60)); if (!Fx.off()) steps.forEach(d => later(() => sound('step', d), wait + d * 40));
+  if (from === null) return; full().forEach(u => lit.add(u)); if (!Fx.off()) steps.forEach(d => later(() => sound('step', d), wait + d * 40));
+}
+/* Une ligne, une colonne ou une zone qui a son chat et plus une case vide : un reflet la parcourt, une seule fois.
+   Rien pour celles que le barrage automatique vient de remplir, sa vague suffit. */
+let lit = new Set();
+const unit = u => cells.flatMap((_, c) => [c / L.n | 0, L.n + c % L.n, 2 * L.n + L.reg[c]][u / L.n | 0] === u ? [c] : []);
+const full = () => [...Array(3 * L.n).keys()].filter(u => { const a = unit(u).map(c => G.st[c]); return a.includes(CAT) && !a.includes(EMPTY); });
+function shine(c, delay = 0) {
+  if (G.keep) return; const now = full().filter(u => !lit.has(u)); if (!now.length) return; now.forEach(u => lit.add(u));
+  later(() => {                      // une annulation a pu rouvrir la ligne entre-temps : elle aura son reflet plus tard
+    if (G.keep) return; const done = full(), go = now.filter(u => done.includes(u) || !lit.delete(u));
+    if (go.length) Fx.line(air, cells, L.n, [...new Set(go.flatMap(unit))].filter(x => G.st[x] !== HOLE), c);
+  }, delay);
 }
 function undo() {
   if (!G.undo.length) return say('Rien à annuler.');
@@ -206,7 +219,7 @@ function undo() {
   while (G.undo.length) {
     const e = G.undo.pop(), live = e.filter(([c, from, to]) => G.st[c] === to && to !== CAT && (from || !held.has(c)));
     if (e.own) G.keep.own = { ...e.own, auto: new Set([...e.own.auto].filter(c => !held.has(c))) };
-    if (live.length) { live.reverse().forEach(([c, from], i) => put(c, from, Math.min(i * 28, 300))); if (!G.keep) spend('undo'); Fx.tool($('tUndo'), 'undo'); sound('erase'); hud(); if (right()) later(offerDraft, 500); return persist(); }
+    if (live.length) { live.reverse().forEach(([c, from], i) => put(c, from, Math.min(i * 28, 300))); const back = live.find(x => x[1] === CROSS); if (back) shine(back[0], 450); if (!G.keep) spend('undo'); Fx.tool($('tUndo'), 'undo'); sound('erase'); hud(); if (right()) later(offerDraft, 500); return persist(); }
   }
   say('Rien à annuler.'); hud();
 }
@@ -249,7 +262,7 @@ function end(title, html, go, alt, f, g) {
   $('dSet').close(); if (!$('dEnd').open) $('dEnd').showModal(); shown = performance.now();
   const b = $('eText').querySelector('b'); if (b) { const v = +b.textContent; b.textContent = Fx.off() ? v : 0; Fx.count(b, v, 800); for (let i = 0; i < G.lives; i++) later(() => sound('pop', i), 260 + i * 150); }
   if (G.lives) Fx.joy($('eStar').firstChild, 3600);
-  $('eCrew').querySelectorAll('.kit').forEach((k, i) => { if (G.lives) later(() => Fx.joy(k, 1200), 350 + i * 60); else k.classList.add('sad'); });
+  $('eCrew').querySelectorAll('.kit').forEach((k, i) => { if (G.lives) later(() => Fx.joy(k, 1200), 350 + i * 60); else Fx.mope(k, true); });
 }
 const seen = () => performance.now() - shown > 450;                  // fenêtre ouverte sous un doigt qui jouait encore
 $('eGo').onclick = () => { if (seen()) { $('dEnd').close(); endGo(); } };
@@ -269,7 +282,7 @@ function touch(c) {
   const v = G.st[c]; if (v > CROSS) return;
   const soon = v === CROSS && unseen(c);
   if (K.to === null) K.to = v === CROSS && c === K.c && !soon ? EMPTY : CROSS;   // n'efface que si le geste part d'une croix visible
-  if (v !== K.to) { K.ch.push([c, v, K.to]); put(c, K.to); sound(K.to === CROSS ? 'tick' : 'erase'); }
+  if (v !== K.to) { K.ch.push([c, v, K.to]); put(c, K.to); sound(K.to === CROSS ? 'tick' : 'erase'); if (K.to === CROSS) shine(c, 150); }
   else if (soon) { cells[c].due = 0; paint(c, 0); sound('tick'); }
 }
 /* Le double tap est le geste du jeu, on le fait donc aussi sur les boutons. Hors de la grille, le second appui au même
@@ -309,7 +322,7 @@ function lift(e) {
   if (k.twice) {
     if (last.n && G.undo.length === last.n) G.undo.pop().forEach(([c, from]) => put(c, from));
     last.c = -1;
-    if (G.st[k.c] === CAT) { const p = cells[k.c].querySelector('.kit'); Fx.joy(p, 1300); Fx.hop(p); Fx.love(air, L.n, k.c); sound('meow', L.color[k.c]); say(`${CATS[L.color[k.c]].name} ronronne.`); } else attempt(k.c);
+    if (G.st[k.c] === CAT) { const p = cells[k.c].querySelector('.kit'); if (Fx.still(p)) { Fx.joy(p, 1300); Fx.hop(p); } Fx.love(air, L.n, k.c); sound('meow', L.color[k.c]); say(`${CATS[L.color[k.c]].name} ronronne.`); } else attempt(k.c);
     return hud();
   }
   if (k.ch.length) G.undo.push(k.ch);
@@ -326,7 +339,7 @@ $('board').addEventListener('keydown', e => {
   const go = { ArrowRight: k < n - 1 && c + 1, ArrowLeft: k > 0 && c - 1, ArrowDown: r < n - 1 && c + n, ArrowUp: r > 0 && c - n }[e.key];
   if (go !== undefined) { if (go !== false) focusCell(go); e.preventDefault(); }
   else if (over) return;
-  else if (e.key === ' ') { e.preventDefault(); if (G.st[c] < CAT) { const to = G.st[c] ? EMPTY : CROSS; G.undo.push([[c, G.st[c], to]]); put(c, to); sound('tick'); hud(); persist(); } }
+  else if (e.key === ' ') { e.preventDefault(); if (G.st[c] < CAT) { const to = G.st[c] ? EMPTY : CROSS; G.undo.push([[c, G.st[c], to]]); put(c, to); sound('tick'); if (to === CROSS) shine(c, 150); hud(); persist(); } }
   else if (e.key === 'Enter') { e.preventDefault(); closeHint(); attempt(c); }
 });
 function focusCell(c) { if (!cells[c]) return; cells.forEach((el, i) => el.tabIndex = i === c ? 0 : -1); cells[c].focus(); }
@@ -452,7 +465,7 @@ function sound(kind, i = 0) {
 
 /* ---------- Accueil, niveaux, réglages ---------- */
 function home() {
-  timers.forEach(clearTimeout); timers = []; skip = null; Fx.clear(); closeHint(); stopStroke();
+  timers.forEach(clearTimeout); timers = []; skip = null; Fx.clear(); closeHint(); stopStroke(); if (G) { Fx.halt($('sScore').lastChild); $('sScore').lastChild.textContent = G.score; }
   $('game').hidden = true; $('home').hidden = false;
   const n = Object.keys(S.done).filter(k => k <= BASE).length;
   const no = running() ? S.game.no : next(), hot = about(no).rank > 4; $('play').innerHTML = `${running() ? 'Reprendre' : 'Jouer'} le niveau ${no}${hot ? '<small>Grille extrême</small>' : ''}`; $('rand').textContent = going(S.rg) ? 'Au hasard (en cours)' : 'Au hasard';
@@ -493,10 +506,10 @@ $('optTheme').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { 
 
 /* ---------- Décor ---------- */
 {
-  const mini = (k, x, c) => `<span class="mini">${[...Array(9).keys()].map(i => `<i${k[i] === '.' ? '' : ` class="k${k[i]}"`}>${i === c ? use('cat3', 'cat') : x.includes(i) ? use('x') : ''}</i>`).join('')}</span>`;
-  $('rules').innerHTML = `<div>${mini('11111.1..', [0, 1, 2, 3, 6], 4)}1 chat par couleur</div><div>${mini('111.1..1.', [0, 2, 4, 7], 1)}1 chat par ligne et colonne</div><div>${mini('111111111', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne peuvent pas se toucher</div>`;
+  const mini = (k, x, c) => `<span class="mini">${[...Array(9).keys()].map(i => `<i${k[i] === '.' ? '' : ` class="k${k[i]}"`}>${i === c ? use('cat8', 'cat') : x.includes(i) ? use('xx') : ''}</i>`).join('')}</span>`;
+  $('rules').innerHTML = `<div>${mini('99999.9..', [0, 1, 2, 3, 6], 4)}1 chat par couleur</div><div>${mini('999.9..9.', [0, 2, 4, 7], 1)}1 chat par ligne et colonne</div><div>${mini('999999999', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne peuvent pas se toucher</div>`;
   const w = parse(POSTER), hit = [...w.sol];
-  $('wall').innerHTML = w.color.map((k, i) => `<i class="k${k}" style="--i:${(i / 6 | 0) + i % 6}">${w.sol.has(i) ? Art.kit(k) : w.logic.conflicts[hit[2]].has(i) || w.logic.conflicts[hit[3]].has(i) ? use('x', 'cross') : ''}</i>`).join('');
+  $('wall').innerHTML = w.color.map((k, i) => `<i class="k${k}" style="--i:${(i / 6 | 0) + i % 6}">${w.sol.has(i) ? Art.kit(k) : w.logic.conflicts[hit[2]].has(i) || w.logic.conflicts[hit[3]].has(i) ? use('xx', 'cross') : ''}</i>`).join('');
   const P = ['<circle cx="6" cy="6" r="2.2" fill="#000"/>', '<path d="M0 12L12 0M-3 3L3-3M9 15L15 9"/>', '<path d="M0 6H12"/>', '<path d="M6 0V12"/>', '<path d="M0 3L3 0L9 6L12 3M0 12L3 9L6 12M6 12"/>', '<circle cx="6" cy="6" r="3"/>', '<path d="M0 0L12 12M-3 9L3 15M9-3L15 3"/>', '<path d="M6 3V9M3 6H9"/>', '', '<path d="M0 6H12M6 0V12"/>'];
   const st = document.createElement('style');
   st.textContent = P.map((p, i) => p && `.pat .cell.k${i}:not(.cat){background-image:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><g fill="none" stroke="#000" stroke-width="1.5" opacity=".3">${p}</g></svg>`)}")}`).join('');
