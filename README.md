@@ -23,9 +23,10 @@ Ouvrir le lien dans Safari, puis Partager et « Sur l'écran d'accueil ». Le je
 | --- | --- |
 | `src/` | Le jeu : règles et indices (`logic.js`), grilles (`levels.js`), dessins (`cats.js`), animations (`fx.js`), partie (`game.js`) |
 | `web/` | Ce qu'ajoute la version en ligne : hors ligne, installation, icône, police |
-| `docs/` | La version en ligne, fabriquée par `npm run build` et servie par GitHub Pages. Ne pas la modifier à la main |
 | `tools/` | Fabrication de la version en ligne et des grilles |
 | `test/` | Essais dans un iPhone simulé (Playwright) |
+
+Les autres fichiers à la racine (`index.html`, `game.js`, `sw.js`, icônes…) sont la version en ligne, servie par GitHub Pages. `npm run build` les fabrique depuis `src/` et `web/` : ne pas les modifier à la main.
 
 ## Modifier le jeu
 

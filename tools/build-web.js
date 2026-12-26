@@ -25,7 +25,7 @@ const R = path.join(__dirname, '..'), OUT = path.join(R, 'dist'), rd = f => fs.r
   fs.writeFileSync(path.join(OUT, 'sw.js'), rd('web/sw.js').toString().replace('__VERSION__', v.digest('hex').slice(0, 10)).replace('__FILES__', JSON.stringify(['./', ...files])));
   // zip sans dossier racine : c'est ce qu'attend un dépôt par glisser-déposer
   require('child_process').execFileSync('python3', ['-c', "import zipfile,os\nz=zipfile.ZipFile('../chadoku-web.zip','w',zipfile.ZIP_DEFLATED)\n[z.write(f) for f in sorted(os.listdir('.'))]\nz.close()"], { cwd: OUT });
-  // docs/ : la copie que sert GitHub Pages ; .nojekyll pour qu'elle soit servie telle quelle
-  const DOCS = path.join(R, 'docs'); fs.rmSync(DOCS, { recursive: true, force: true }); fs.cpSync(OUT, DOCS, { recursive: true }); fs.writeFileSync(path.join(DOCS, '.nojekyll'), '');
+  // copie à la racine du dépôt, que sert GitHub Pages ; .nojekyll pour qu'elle soit servie telle quelle
+  fs.cpSync(OUT, R, { recursive: true }); fs.writeFileSync(path.join(R, '.nojekyll'), '');
   console.log(fs.readdirSync(OUT).map(f => f + ' ' + fs.statSync(path.join(OUT, f)).size).join('\n'));
 })();
