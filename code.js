@@ -27,6 +27,8 @@ const Code = (() => {
       const g = S[key]; if (!io.bit(g)) continue; const no = base + io.num(g?.no - base), lives = io.bits(g?.lives, 2), score = io.num(g?.score), sec = io.num(Math.round((g?.ms || 0) / 1000));
       d[key] = { v: d.grids, no, st: holes(no).map((h, c) => h ? 4 : io.bits(g?.st[c], 2)), lives, score, ms: sec * 1000 };
     }
+    /* Ajouts depuis la 1.4, à la fin et dans l'ordre : elle les ignore, et un code plus ancien s'arrête avant. */
+    try { const v = io.bits([undefined, false, true].indexOf(S.set?.loud), 2); if (v) d.set.loud = v === 2; } catch { }
     return d;
   }
   function pack(S, size, holes) {

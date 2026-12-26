@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 if (typeof Fx === 'undefined') try { if (!sessionStorage.mix) { sessionStorage.mix = 1; location.reload(); } } catch { }
 document.body.insertAdjacentHTML('afterbegin', Art.sprite);
 const use = Art.use; Art.load();
-const VERSION = '1.4', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
+const VERSION = '1.5', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
 const EMPTY = 0, CROSS = 1, CAT = 2, BAD = 3, HOLE = 4, GHOST = 5;
 const LIVES = 3;
 const COLOR = ['framboise', 'orange', 'jaune', 'verte', 'cyan', 'bleue', 'violette', 'canard', 'rose', 'marron'];   // dix noms différents : jamais deux nuances d'une même couleur
@@ -102,7 +102,7 @@ function open(no, resume) {
   if (!isRnd(no)) S.cur = no; since = Date.now(); delete $('strip').dataset.no; delete $('strip').dataset.key;   // la bande de têtes repart de la grille
   persist();
   const from = $('game').hidden; $('home').hidden = true; $('game').hidden = false; $('board').classList.remove('lost', 'dimmed', 'bare');
-  lastCat = found()[0] ?? 0; $('board').classList.remove('draft'); $('tDraft').classList.remove('on'); $('tDraft').setAttribute('aria-pressed', false); $('tDraft').hidden = L.rank < 4; $('tools').classList.toggle('five', L.rank > 3); drawBoard(); autoCross(null); lit = new Set(full()); hud(); Fx.deal(cells, L.n);
+  lastCat = found()[0] ?? 0; $('board').classList.remove('draft'); $('tDraft').classList.remove('on'); $('tDraft').setAttribute('aria-pressed', false); drawBoard(); autoCross(null); lit = new Set(full()); hud(); Fx.deal(cells, L.n);
   if (from) { for (const id of ['back', 'sLevel', 'lives', 'sScore', 'gear', 'rules']) Fx.rise($(id), -14); [...$('tools').children].forEach((b, i) => Fx.rise(b, 22, 60 + i * 45)); } else Fx.bump($('sLevel').lastChild);
   say(Object.keys(S.done).length < 3 && (isRnd(no) ? !S.rnd.best : L.kind === 'm') ? 'Tap : barrer. Glisser : barrer plusieurs cases. Double tap : tenter un chat.' : L.rank > 4 ? `${KIND[L.kind][0]} extrême. Tout se déduit, rien ne se devine. Le brouillon sert à supposer sans risque.` : KIND[L.kind][1] ? `${KIND[L.kind].join(' : ')}` : `Trouve les ${L.n} chats.`);
   if (found().length === L.n) win(); else if (G.lives < 1) lose();
@@ -161,7 +161,7 @@ function catch_(c, pts) {
   if (found().length === L.n) { over = true; record(); later(win, 1000); }
   else if (!S.set.auto && !S.set.asked) later(offerAuto, 900);
 }
-/* Brouillon, sur les grilles expertes et extrêmes : on suppose des chats et on suit les conséquences, sans rien risquer.
+/* Brouillon : on suppose des chats et on suit les conséquences, sans rien risquer.
    keep garde la vraie partie ; c'est elle qui est enregistrée, et elle revient telle quelle quand on sort.
    own : cases barrées par les suppositions (auto), et ce qu'il y avait sous chaque chat supposé (base). Chaque geste est
    une entrée complète de la pile, donc Annuler rend exactement l'état d'avant. */
@@ -259,7 +259,7 @@ function end(title, html, go, alt, f, g) {
   $('eCrew').innerHTML = found().sort((a, b) => L.color[a] - L.color[b]).map((c, i) => `<i style="--i:${i}">${Art.kit(L.color[c])}</i>`).join('');
   $('eStar').hidden = !G.lives; $('eStar').innerHTML = G.lives ? Art.kit(L.color[lastCat]) : '';
   $('eFish').innerHTML = [0, 1, 2].map(i => `<i style="--i:${i}">${use(i < G.lives ? 'fish' : 'bone')}</i>`).join(''); $('eFish').setAttribute('aria-label', `${G.lives} poisson${G.lives > 1 ? 's restants' : ' restant'}`);
-  $('dSet').close(); if (!$('dEnd').open) $('dEnd').showModal(); shown = performance.now();
+  $('dSet').close(); $('dHelp').close(); if (!$('dEnd').open) $('dEnd').showModal(); shown = performance.now();
   const b = $('eText').querySelector('b'); if (b) { const v = +b.textContent; b.textContent = Fx.off() ? v : 0; Fx.count(b, v, 800); for (let i = 0; i < G.lives; i++) later(() => sound('pop', i), 260 + i * 150); }
   if (G.lives) Fx.joy($('eStar').firstChild, 3600);
   $('eCrew').querySelectorAll('.kit').forEach((k, i) => { if (G.lives) later(() => Fx.joy(k, 1200), 350 + i * 60); else Fx.mope(k, true); });
@@ -418,7 +418,7 @@ function closeHint() { if ($('hint').hidden) return; if ($('msg').textContent ==
 const early = () => Date.now() - (H?.at || 0) < 350;   // panneau ouvert sous un doigt qui visait autre chose
 $('hNo').onclick = () => { if (!early()) closeHint(); };
 $('hDo').onclick = () => { if (early()) return; const h = H; closeHint(); if (!h || over) return; h.run(); hud(); if (!over) persist(); sound('tick'); };
-$('tools').innerHTML = AIDES.map(([, id, art, t]) => `<button class="tool" id="${id}" data-t="${t}"><span>${use(art)}</span>${t}<em></em></button>`).join('') + `<button class="tool" id="tDraft" aria-pressed="false" hidden><span>${use('draft')}</span>Brouillon</button>`;
+$('tools').innerHTML = AIDES.map(([, id, art, t]) => `<button class="tool" id="${id}" data-t="${t}"><span>${use(art)}</span>${t}<em></em></button>`).join('') + `<button class="tool" id="tDraft" aria-pressed="false"><span>${use('draft')}</span>Brouillon</button>`;
 $('tDraft').onclick = () => { if (!over) draft(!G.keep); };
 $('tHint').onclick = () => {
   closeHint(); if (G.keep && !stock('bulb')) { const st = G.st; G.st = G.keep.st; const { paid } = nextHint(); G.st = st; if (!paid) return say(EMPTY_STOCK.bulb); }   // rien à montrer : le brouillon reste
@@ -439,12 +439,18 @@ $('tMouse').onclick = () => {         // trois cases sans chat, d'abord celles q
 
 /* ---------- Sons ---------- */
 let ac = null;
-const wake = () => { if (!S.set.sound) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch { } };
+/* En mode silencieux, iOS coupe les sons d'une page (« ambient »). « playback » passe outre depuis Safari 16.4, mais met en
+   pause la musique des autres apps : c'est une option. Le type se choisit avant d'ouvrir le contexte. Dans une page
+   intégrée sans droit au micro, iOS ignore ce choix : on le vérifie avec un type sans effet, et l'option reste cachée. */
+const session = type => { try { navigator.audioSession.type = type; return navigator.audioSession.type === type; } catch { return false; } };
+const LOUD = session('ambient'); session('auto');
+const hush = () => { if (ac) ac.close().catch(() => { }); ac = null; lastTick = 0; if (LOUD) session('auto'); };   // « auto » : iOS oublie parfois le type en arrière-plan, et ne relit pas une valeur inchangée
+const wake = () => { if (!S.set.sound) return; try { if (!ac && LOUD) session(S.set.loud ? 'playback' : 'auto'); ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch { } };
 for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, wake, { capture: true, passive: true });
 let lastTick = 0;
 // iOS peut rendre un contexte muet au retour dans l'app : on le ferme en partant, le prochain geste en rouvre un.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { since = Date.now(); if (cloud) pull(); } else if (G && !over && !$('game').hidden) { clock(true); persist(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && ac) { ac.close().catch(() => { }); ac = null; lastTick = 0; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
 function tone(type, f, t0, dur, vol, out = ac.destination) {
   const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + t0; o.type = type;
   f.forEach((v, i) => i ? o.frequency.exponentialRampToValueAtTime(v, t + dur * i / (f.length - 1)) : o.frequency.setValueAtTime(v, t));
@@ -474,7 +480,8 @@ function home() {
 }
 $('play').onclick = () => open(running() ? S.game.no : next(), true);
 $('pick').onclick = () => levels(); $('rand').onclick = () => chance();
-$('back').onclick = () => { if (G && !over) persist(); home(); }; $('gear').onclick = () => { closeHint(); $('optAnim').checked = !Fx.off(); $('dSet').showModal(); };
+$('back').onclick = () => { if (G && !over) persist(); home(); }; $('gear').onclick = () => { closeHint(); $('optAnim').checked = !Fx.off(); sure(false); $('dSet').showModal(); };
+$('help').onclick = () => $('dHelp').showModal();
 for (const e of document.querySelectorAll('.ver')) e.textContent = `Version ${VERSION} du ${DAY}`;
 $('back').innerHTML = use('i-back'); $('gear').innerHTML = use('i-gear');
 let tab = 0; const TAB = 50, CH = 10;  // un onglet = 5 chapitres de 10 niveaux
@@ -495,13 +502,16 @@ function chance() {                   // mode aléatoire : une difficulté, puis
   $('rRow').textContent = r.best ? `Série en cours : ${r.s} · Record : ${r.best}` : 'Gagne sans perdre une grille pour faire une série.'; $('dRand').showModal();
 }
 $('rList').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('dRand').close(); b.dataset.r === 'go' ? S.rg ? open(S.rg.no, true) : home() : open(draw(+b.dataset.r)); };
-$('restart').onclick = () => { $('dSet').close(); if (!(G.saved && isRnd(G.no))) open(G.no); };   // une grille au hasard gagnée ne se rejoue pas
+const sure = on => { $('again').hidden = !on; $('restart').hidden = on; if (on) $('agNo').focus(); };   // recommencer : on demande si quelque chose serait perdu
+const redo = () => { $('dSet').close(); if (!(G.saved && isRnd(G.no))) open(G.no); };   // une grille au hasard gagnée ne se rejoue pas
+$('restart').onclick = () => over || !begun(G) && !begun(G.keep) ? redo() : sure(true);
+$('agNo').onclick = () => { sure(false); $('restart').focus(); }; $('agYes').onclick = () => { if (!$('again').hidden) redo(); };
 for (const b of document.querySelectorAll('[data-close]')) { b.innerHTML = use('x'); b.onclick = () => b.closest('dialog').close(); }
-for (const d of [$('dLevels'), $('dRand'), $('dSet'), $('dSave')]) d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
+for (const d of [$('dLevels'), $('dRand'), $('dSet'), $('dHelp'), $('dSave')]) d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
 function applySet() { const m = S.set.theme === 'day' || S.set.theme === 'night' ? S.set.theme : ''; if (m) document.documentElement.dataset.mode = m; else delete document.documentElement.dataset.mode; for (const b of $('optTheme').children) b.setAttribute('aria-pressed', b.dataset.m === m);
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); for (const e of document.querySelectorAll('meta[name=theme-color]')) { e.dataset.own ||= e.content; e.content = m ? bg : e.dataset.own; }   // barre d'état de l'iPhone
-  $('optSound').checked = S.set.sound; $('optAuto').checked = S.set.auto; $('optPat').checked = S.set.pat; document.body.classList.toggle('pat', S.set.pat); Fx.set(S.set.anim); $('optAnim').checked = !Fx.off(); if (TEST) $('optTest').checked = free(); }
-for (const [id, k] of [['optSound', 'sound'], ['optAuto', 'auto'], ['optPat', 'pat'], ['optAnim', 'anim'], ['optTest', 'test']]) if ($(id)) $(id).onchange = e => { if (k === 'auto') return setAuto(e.target.checked); S.set[k] = e.target.checked; applySet(); save(); if (G && !$('game').hidden) hud(); };
+  $('optSound').checked = S.set.sound; $('optLoud').checked = !!S.set.loud; $('optLoud').disabled = !S.set.sound; $('rowLoud').hidden = !LOUD; $('optAuto').checked = S.set.auto; $('optPat').checked = S.set.pat; document.body.classList.toggle('pat', S.set.pat); Fx.set(S.set.anim); $('optAnim').checked = !Fx.off(); if (TEST) $('optTest').checked = free(); }
+for (const [id, k] of [['optSound', 'sound'], ['optLoud', 'loud'], ['optAuto', 'auto'], ['optPat', 'pat'], ['optAnim', 'anim'], ['optTest', 'test']]) if ($(id)) $(id).onchange = e => { if (k === 'auto') return setAuto(e.target.checked); S.set[k] = e.target.checked; applySet(); save(); if (k === 'sound' || k === 'loud') { hush(); wake(); later(() => sound('meow', 2), 250); } if (G && !$('game').hidden) hud(); };
 
 $('optTheme').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { S.set.theme = b.dataset.m; applySet(); save(); } };
 
@@ -536,8 +546,9 @@ function plan(d) {                    // ce que restaurer donnerait, sans rien c
   return { blank, seen: old ? S.rnd.seen : [...new Set([...S.rnd.seen, ...d.rnd.seen])], game: running() && !first && !(game && d.done[S.game.no]) ? S.game : game || S.game, rg: going(S.rg) && !first ? S.rg : rg || S.rg };
 }
 function restore(d) {
-  const { blank, seen, game, rg } = plan(d);
+  const { blank, seen, game, rg } = plan(d), loud = S.set.loud;
   merge({ done: d.done, used: d.used, cur: blank ? d.cur : 0, rnd: blank ? { ...d.rnd, seen } : { ...lasting(d.rnd), seen }, set: blank ? d.set : null });
+  if (!loud !== !S.set.loud) { hush(); wake(); }
   S.game = game; S.rg = rg; G = null; save(); pushCloud(); applySet(); home();
 }
 for (const b of document.querySelectorAll('[data-save]')) b.onclick = () => { if (G && !over && !$('game').hidden) persist(); $('dSet').close(); backup(); };
@@ -548,7 +559,7 @@ $('cCopy').onclick = async () => {
 };
 $('cIn').oninput = check;
 $('cIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };   // « Terminé » range le clavier
-$('cDo').onclick = () => { if (!paste) return; const d = paste; restore(d); sound('win'); backup(); $('dSave').classList.add('done'); $('tSave').textContent = 'C\'est retrouvé !'; $('cNow').textContent = `${tally(S)}.`; $('dSave').scrollTop = 0; $('tSave').focus({ preventScroll: true }); };
+$('cDo').onclick = () => { if (!paste) return; const d = paste; restore(d); later(() => sound('win'), 250); backup(); $('dSave').classList.add('done'); $('tSave').textContent = 'C\'est retrouvé !'; $('cNow').textContent = `${tally(S)}.`; $('dSave').scrollTop = 0; $('tSave').focus({ preventScroll: true }); };
 $('cEnd').onclick = () => $('dSave').close();
 
 /* ---------- Décor ---------- */
