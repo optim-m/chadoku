@@ -21,7 +21,8 @@ if ('serviceWorker' in navigator) {
     const p = document.createElement('p'); p.id = 'install';
     p.innerHTML = /FBA[NV]|Instagram/.test(navigator.userAgent)   // navigateur intégré à Messenger, Facebook ou Instagram
       ? '<b>Pour installer le jeu, ouvre cette page dans Safari.</b> Ce que tu joues ici n\'y sera pas copié.'
-      : '<b>Installe le jeu avant de commencer :</b> Partager (parfois dans le menu à côté de l\'adresse), puis « Sur l\'écran d\'accueil ». Ouvre-le une fois avec du réseau. Ce que tu joues ici n\'y sera pas copié.';
+      : '<b>Installe le jeu avant de commencer :</b> Partager (parfois dans le menu à côté de l\'adresse), puis « Sur l\'écran d\'accueil ». Ouvre-le une fois avec du réseau. Ce que tu joues ici n\'y sera pas copié. Tu as un code de sauvegarde ? Colle-le dans l\'app installée, pas ici.';
     document.querySelector('.intro').append(p);
+    const w = document.createElement('p'); w.className = 'row'; w.textContent = 'Ici, c\'est le navigateur : l\'app de l\'écran d\'accueil a sa propre progression. Restaure ton code dans l\'app.'; document.getElementById('cSay').after(w);
   }
 }

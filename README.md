@@ -17,11 +17,13 @@ Le jeu compte 300 niveaux, six styles de grilles, un mode au hasard et des grill
 
 Ouvrir le lien dans Safari, puis Partager et « Sur l'écran d'accueil ». Le jeu marche ensuite hors ligne. La progression reste sur l'appareil.
 
+« Ma sauvegarde », sur l'accueil et dans les réglages, donne un code qui contient toute la progression : à garder dans Notes, puis à recoller après une réinstallation ou sur un autre iPhone.
+
 ## Organisation
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/` | Le jeu : règles et indices (`logic.js`), grilles (`levels.js`), dessins (`cats.js`), animations (`fx.js`), partie (`game.js`) |
+| `src/` | Le jeu : règles et indices (`logic.js`), grilles (`levels.js`), dessins (`cats.js`), animations (`fx.js`), code de sauvegarde (`code.js`), partie (`game.js`) |
 | `web/` | Ce qu'ajoute la version en ligne : hors ligne, installation, icône, police |
 | `tools/` | Fabrication de la version en ligne et des grilles ; dessin des chats (`tools/chats/`) |
 | `test/` | Essais dans un iPhone simulé (Playwright) |

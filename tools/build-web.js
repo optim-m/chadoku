@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 const R = path.join(__dirname, '..'), OUT = path.join(R, 'dist'), rd = f => fs.readFileSync(path.join(R, f));
 (async () => {
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT);
-  for (const f of ['logic.js', 'levels.js', 'cats.js', 'fx.js', 'game.js']) fs.writeFileSync(path.join(OUT, f), rd('src/' + f));
+  for (const f of ['logic.js', 'levels.js', 'cats.js', 'fx.js', 'code.js', 'game.js']) fs.writeFileSync(path.join(OUT, f), rd('src/' + f));
   for (const f of fs.readdirSync(path.join(R, 'src')).filter(f => f.endsWith('.webp'))) fs.writeFileSync(path.join(OUT, f), rd('src/' + f));   // les chats, dessinés par tools/chats
   for (const f of ['app.js', 'fredoka.woff2', 'fredoka-OFL.txt']) fs.writeFileSync(path.join(OUT, f), rd('web/' + f));
   let h = rd('src/index.html').toString(); const sub = (a, b) => { if (h.split(a).length !== 2) throw 'attendu une fois : ' + a; h = h.replace(a, () => b); };
@@ -12,7 +12,7 @@ const R = path.join(__dirname, '..'), OUT = path.join(R, 'dist'), rd = f => fs.r
 <meta name="apple-mobile-web-app-title" content="Chadoku">
 <meta property="og:title" content="Chadoku"><meta property="og:description" content="Trouve les chats cachés. 300 grilles, sans pub.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">`);
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png?v=__VERSION__">`);
   sub('<meta name="theme-color" content="#F7F2EF">', '<meta name="theme-color" content="#F7F2EF" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2A1C23" media="(prefers-color-scheme:dark)">');
   sub(/<meta name="claude:search"[^>]*>\n/.exec(h)[0], '');
   sub('<style>\n', '<style>\n@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:400 600;font-display:swap}\n#install{font-size:15px;line-height:1.35;max-width:36ch}#install b{font-weight:600;color:var(--ink)}\n@media(max-height:400px){#install{font-size:13px;line-height:1.25;max-width:none}#home .intro{gap:6px;padding-top:12px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}}\n');

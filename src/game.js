@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 if (typeof Fx === 'undefined') try { if (!sessionStorage.mix) { sessionStorage.mix = 1; location.reload(); } } catch { }
 document.body.insertAdjacentHTML('afterbegin', Art.sprite);
 const use = Art.use; Art.load();
-const VERSION = '1.3', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
+const VERSION = '1.4', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
 const EMPTY = 0, CROSS = 1, CAT = 2, BAD = 3, HOLE = 4, GHOST = 5;
 const LIVES = 3;
 const COLOR = ['framboise', 'orange', 'jaune', 'verte', 'cyan', 'bleue', 'violette', 'canard', 'rose', 'marron'];   // dix noms différents : jamais deux nuances d'une même couleur
@@ -293,7 +293,7 @@ document.addEventListener('pointerdown', e => {
   again = e.timeStamp - p.t < 400 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 30 && !(b === p.b && (!b || b.id === 'tUndo'));
   press = again ? { ...p, t: e.timeStamp } : { b, t: e.timeStamp, x: e.clientX, y: e.clientY };
 }, true);
-document.addEventListener('click', e => { if (again && e.isTrusted && e.detail) { e.preventDefault(); e.stopPropagation(); } again = false; }, true);
+document.addEventListener('click', e => { if (again && e.isTrusted && e.detail && !e.target.closest?.('textarea')) { e.preventDefault(); e.stopPropagation(); } again = false; }, true);
 $('game').addEventListener('pointerdown', e => {
   if (again && !e.target.closest('button')) return;
   if (over && skip && !e.target.closest('button')) return skip();
@@ -333,7 +333,7 @@ for (const t of ['pointerup', 'pointercancel']) $('game').addEventListener(t, li
 // Hors des boutons, un appui ne produit pas de clic : il pourrait tomber sur une fenêtre ouverte entre-temps.
 $('game').addEventListener('touchstart', e => { if (!e.target.closest('button,#hint')) e.preventDefault(); }, { passive: false });
 addEventListener('resize', () => K && lift({ type: 'pointercancel', pointerId: K.id }));   // téléphone tourné, doigt posé
-for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => { if (t === 'gesturestart' || !e.target.closest?.('textarea')) e.preventDefault(); }, { passive: false });
 $('board').addEventListener('keydown', e => {
   const c = cells.indexOf(e.target); if (c < 0) return; const n = L.n, r = c / n | 0, k = c % n;
   const go = { ArrowRight: k < n - 1 && c + 1, ArrowLeft: k > 0 && c - 1, ArrowDown: r < n - 1 && c + n, ArrowUp: r > 0 && c - n }[e.key];
@@ -343,7 +343,7 @@ $('board').addEventListener('keydown', e => {
   else if (e.key === 'Enter') { e.preventDefault(); closeHint(); attempt(c); }
 });
 function focusCell(c) { if (!cells[c]) return; cells.forEach((el, i) => el.tabIndex = i === c ? 0 : -1); cells[c].focus(); }
-document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !$('game').hidden && !over) { e.preventDefault(); undo(); } });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !$('game').hidden && !over && !document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } });
 
 /* ---------- Aides ---------- */
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
@@ -406,8 +406,9 @@ function nextHint() {
 }
 function hint() {
   if (over) return; const { h, paid, fresh } = nextHint();
+  const gift = paid ? !!G.paid?.gift : free();                         // gift : aides illimitées, rien à rembourser dans le code de sauvegarde
   if (!paid) { if (!stock('bulb')) return say(EMPTY_STOCK.bulb); spend('bulb'); }
-  if (fresh) { G.paid = { v: GRIDS, tint: COLOR.join(), text: h.text, mark: h.mark, look: h.look, x: h.x, bar: h.bar, wrong: h.wrong, st: G.st.slice() }; if (!isRnd(G.no)) S.tips[G.no] = G.paid; }
+  if (fresh) { G.paid = { v: GRIDS, gift, tint: COLOR.join(), text: h.text, mark: h.mark, look: h.look, x: h.x, bar: h.bar, wrong: h.wrong, st: G.st.slice() }; if (!isRnd(G.no)) S.tips[G.no] = G.paid; }
   H = h;
   hud(); persist(); say(''); panel('J\'ai compris'); Fx.tool($('tHint'), 'bulb');
   $('board').classList.add('dimmed'); H.mark.forEach(c => cells[c].classList.add('mark')); H.look.forEach((c, i) => { cells[c].classList.add('look'); if (H.x?.num) cells[c].dataset.k = i + 1; }); H.x?.dead.forEach(c => cells[c].classList.add('dead'));
@@ -496,13 +497,59 @@ function chance() {                   // mode aléatoire : une difficulté, puis
 $('rList').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('dRand').close(); b.dataset.r === 'go' ? S.rg ? open(S.rg.no, true) : home() : open(draw(+b.dataset.r)); };
 $('restart').onclick = () => { $('dSet').close(); if (!(G.saved && isRnd(G.no))) open(G.no); };   // une grille au hasard gagnée ne se rejoue pas
 for (const b of document.querySelectorAll('[data-close]')) { b.innerHTML = use('x'); b.onclick = () => b.closest('dialog').close(); }
-for (const d of [$('dLevels'), $('dRand'), $('dSet')]) d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
+for (const d of [$('dLevels'), $('dRand'), $('dSet'), $('dSave')]) d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
 function applySet() { const m = S.set.theme === 'day' || S.set.theme === 'night' ? S.set.theme : ''; if (m) document.documentElement.dataset.mode = m; else delete document.documentElement.dataset.mode; for (const b of $('optTheme').children) b.setAttribute('aria-pressed', b.dataset.m === m);
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); for (const e of document.querySelectorAll('meta[name=theme-color]')) { e.dataset.own ||= e.content; e.content = m ? bg : e.dataset.own; }   // barre d'état de l'iPhone
   $('optSound').checked = S.set.sound; $('optAuto').checked = S.set.auto; $('optPat').checked = S.set.pat; document.body.classList.toggle('pat', S.set.pat); Fx.set(S.set.anim); $('optAnim').checked = !Fx.off(); if (TEST) $('optTest').checked = free(); }
 for (const [id, k] of [['optSound', 'sound'], ['optAuto', 'auto'], ['optPat', 'pat'], ['optAnim', 'anim'], ['optTest', 'test']]) if ($(id)) $(id).onchange = e => { if (k === 'auto') return setAuto(e.target.checked); S.set[k] = e.target.checked; applySet(); save(); if (G && !$('game').hidden) hud(); };
 
 $('optTheme').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { S.set.theme = b.dataset.m; applySet(); save(); } };
+
+/* ---------- Code de sauvegarde ---------- */
+/* iOS efface la progression avec l'app retirée de l'accueil, et ne copie rien de Safari vers une app installée. Le code
+   (code.js) la fait passer. Restaurer réunit les deux progressions, sans jamais rien retirer de celle qui est là. */
+const D0 = 20454, today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) - D0;   // jours depuis le 1er janvier 2026, à l'heure du joueur
+const holesOf = no => level(no).reg.map(k => k < 0);
+const waits = g => g?.paid?.mark && !g.paid.gift && (g.paid.bar ? g.paid.mark.some(c => g.st[c] === EMPTY) : g.st[g.paid.mark[0]] !== CAT);   // indice payé, pas encore suivi
+function myCode() {                   // un indice payé et pas encore suivi n'entre pas dans le code : on le rembourse
+  const due = Object.keys(S.tips).filter(no => S.tips[no]?.v === GRIDS && !S.tips[no].gift && +no !== S.game?.no).length + (waits(S.game) ? 1 : 0) + (waits(S.rg) ? 1 : 0);
+  return Code.pack({ ...S, grids: GRIDS, day: today(), game: running() ? S.game : null, rg: going(S.rg) ? S.rg : null, used: { ...S.used, bulb: (S.used.bulb || 0) - due } }, size, holesOf);
+}
+const tally = d => { const n = Object.keys(d.done).length, r = d.rnd.w.reduce((a, b) => a + b, 0), g = begun(d.game) && d.game.no; return [n && `${n} grille${n > 1 ? 's' : ''} résolue${n > 1 ? 's' : ''}`, r && `${r} gagnée${r > 1 ? 's' : ''} au hasard`, g && `le niveau ${g} en cours`, going(d.rg) && 'une grille au hasard en cours'].filter(Boolean).join(', '); };
+const dated = d => new Date((d + D0) * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+let paste = null;                     // sauvegarde lue dans le champ, pas encore restaurée
+function backup() {
+  const mine = tally(S); $('dSave').classList.remove('done', 'got'); $('tSave').textContent = 'Ma sauvegarde'; $('cNow').textContent = mine ? `Ici : ${mine}.` : 'Rien à sauvegarder pour l\'instant.'; $('cCopy').hidden = !mine; $('cOut').hidden = true; $('cIn').value = ''; paste = null; check();
+  $('cTip').textContent = mine ? 'Le code contient ta progression d\'aujourd\'hui. Colle-le dans Notes, pas dans le jeu : il servira si tu réinstalles ou changes d\'iPhone.' : '';
+  if (!$('dSave').open) $('dSave').showModal();
+}
+function check() {                    // à chaque frappe ou collage : dit ce que contient le code, sans rien changer
+  const t = $('cIn').value; const r = t.trim() ? Code.read(t, size, holesOf, GRIDS) : {}; paste = r.data || null; $('cDo').hidden = !paste; $('dSave').classList.toggle('got', !!paste); $('cSay').classList.toggle('no', !!r.error); if (!paste) return $('cSay').textContent = r.error || '';
+  $('cIn').blur();                    // le clavier se range et le haut de la fenêtre s'efface : le bouton Restaurer doit être visible
+  const mine = tally(S), p = plan(paste); $('cSay').textContent = `Sauvegarde du ${dated(paste.day)} : ${tally(paste) || 'aucune grille résolue'}.${mine ? ' Elle s\'ajoute à ce qui est déjà ici, en gardant le meilleur résultat de chaque grille.' : ''}${begun(paste.game) && running() && p.game === S.game ? ` Ta partie d'ici, au niveau ${S.game.no}, reste en cours.` : ''}${r.bad ? ' Attention, un autre code de ce texte est illisible.' : ''}`;
+  $('dSave').scrollTop = $('dSave').scrollHeight;
+}
+function plan(d) {                    // ce que restaurer donnerait, sans rien changer
+  const old = d.grids !== GRIDS, blank = !Code.wins(S);   // blank : rien de gagné ici, le code donne aussi la série, le niveau et les réglages
+  const first = blank && Code.wins(d) > 0;   // réinstallation où l'on a déjà touché une grille : la partie du code passe avant
+  const game = !old && d.game && (d.done[d.game.no] || !S.done[d.game.no]) && valid(d.game, 'game'), rg = !old && d.rg && !S.rnd.seen.includes(d.rg.no - RND >> 3) && valid(d.rg, 'rg');   // déjà gagnée ou tirée ici : elle ne revient pas
+  return { blank, seen: old ? S.rnd.seen : [...new Set([...S.rnd.seen, ...d.rnd.seen])], game: running() && !first && !(game && d.done[S.game.no]) ? S.game : game || S.game, rg: going(S.rg) && !first ? S.rg : rg || S.rg };
+}
+function restore(d) {
+  const { blank, seen, game, rg } = plan(d);
+  merge({ done: d.done, used: d.used, cur: blank ? d.cur : 0, rnd: blank ? { ...d.rnd, seen } : { ...lasting(d.rnd), seen }, set: blank ? d.set : null });
+  S.game = game; S.rg = rg; G = null; save(); pushCloud(); applySet(); home();
+}
+for (const b of document.querySelectorAll('[data-save]')) b.onclick = () => { if (G && !over && !$('game').hidden) persist(); $('dSet').close(); backup(); };
+$('cCopy').onclick = async () => {
+  const code = myCode(), text = `Sauvegarde Chadoku du ${dated(today())} (${tally(S)})\n${code}`;
+  try { await navigator.clipboard.writeText(text); $('cTip').textContent = 'Code copié. Ouvre Notes et colle-le dans une note.'; sound('pop'); }
+  catch { const o = $('cOut'); o.value = text; o.hidden = false; o.focus(); o.select(); $('cTip').textContent = 'La copie automatique est bloquée ici. Appuie longtemps sur le texte, puis Tout sélectionner et Copier.'; }
+};
+$('cIn').oninput = check;
+$('cIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };   // « Terminé » range le clavier
+$('cDo').onclick = () => { if (!paste) return; const d = paste; restore(d); sound('win'); backup(); $('dSave').classList.add('done'); $('tSave').textContent = 'C\'est retrouvé !'; $('cNow').textContent = `${tally(S)}.`; $('dSave').scrollTop = 0; $('tSave').focus({ preventScroll: true }); };
+$('cEnd').onclick = () => $('dSave').close();
 
 /* ---------- Décor ---------- */
 {

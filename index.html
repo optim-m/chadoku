@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-v="8d5aa6aa2c">
+<html lang="fr" data-v="1606ae30ab">
 <head>
 <meta charset="utf-8">
 <title>Chadoku</title>
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Chadoku">
 <meta property="og:title" content="Chadoku"><meta property="og:description" content="Trouve les chats cachés. 300 grilles, sans pub.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png?v=1606ae30ab">
 <script>try{const m=JSON.parse(localStorage["chadoku.v1"]).set.theme,c={day:"#F7F2EF",night:"#2A1C23"}[m];if(c){document.documentElement.dataset.mode=m;for(const e of document.querySelectorAll("meta[name=theme-color]")){e.dataset.own=e.content;e.content=c}}}catch{}</script>
 <style>
 @font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:400 600;font-display:swap}
@@ -50,7 +50,7 @@ h1{font-size:52px;line-height:1;font-weight:600}h1 span{display:inline-block;ani
 .alt{min-height:48px;padding:0 22px;border-radius:24px;font-weight:600;font-size:17px;background:var(--panel);width:100%;max-width:330px;box-shadow:0 2px 8px var(--shade)}
 .share{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:2}
 
-.intro .ver{font-size:14px;margin-top:-4px}.col .ver{margin-top:-10px}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;margin:-12px 0 -10px}.intro .ver{font-size:14px}.link{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:3px}.col .ver{margin-top:-10px}
 
 /* Partie */
 #game{height:100%;display:grid;gap:8px;padding:calc(8px + env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));touch-action:none;
@@ -127,6 +127,9 @@ dialog::backdrop{background:rgba(60,25,35,.45)}
 dialog h2[tabindex]:focus{outline:none}dialog h2{font-size:28px;line-height:1.1;font-weight:600;text-align:center}
 .col{display:grid;gap:14px;justify-items:center;text-align:center}
 .close{position:absolute;right:12px;top:12px;width:44px;height:44px;display:grid;place-items:center;color:var(--dim)}.close svg{width:20px;height:20px}
+.code{display:block;width:100%;resize:none;border:2px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:12px 14px;font:500 16px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.code[hidden]{display:none}.code::placeholder{color:var(--dim);font-family:Fredoka,ui-rounded,system-ui,sans-serif;opacity:1}.code:focus{outline:none;border-color:var(--accent)}
+#cEnd,#dSave.got :is(#cNow,#cCopy,#cOut,#cTip),#dSave.done :is(#cCopy,#cOut,#cTip,.pasted,#cSay,#cDo),#cTip:empty,#cSay:empty{display:none}#dSave.done #cEnd{display:block}#dSave.done #cNow{display:block}#dSave.got .pasted{border:0;padding:0;margin:0}@media(max-width:350px){#tSave{font-size:23px}}#cSay.no{color:var(--hot);font-weight:600}
+.pasted{width:100%;display:grid;gap:8px;font-weight:600;border-top:2px solid var(--line);padding-top:16px;margin-top:4px}
 .sw{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;text-align:left;cursor:pointer;line-height:1.2}
 .sw span{flex:1}.sw small{display:block;color:var(--dim);font-size:14px;font-weight:400}
 .sw input{position:absolute;opacity:0;width:1px;height:1px}
@@ -199,7 +202,7 @@ dialog[open]{animation:rise .34s var(--spring)}dialog[open]::backdrop{animation:
     <p id="pitch">Un chat par couleur, un par ligne et par colonne. Et ils ne se touchent jamais.</p>
     <button class="big" id="play">Jouer</button>
     <div class="two"><button class="alt" id="pick">Niveaux</button><button class="alt" id="rand">Au hasard</button></div>
-    <p class="ver"></p>
+    <div class="foot"><p class="ver"></p><button class="link" data-save>Ma sauvegarde</button></div>
   </div>
 </main>
 
@@ -228,7 +231,17 @@ dialog[open]{animation:rise .34s var(--spring)}dialog[open]::backdrop{animation:
   <label class="sw"><span>Motifs sur les couleurs<small>Pour distinguer les zones sans se fier à la teinte.</small></span><input type="checkbox" id="optPat"><i></i></label>
   <div class="help"><span><b>Règles</b> : un chat par couleur, un par ligne et un par colonne. Deux chats ne se touchent jamais, même en diagonale.</span><span><b>Un tap</b> barre une case, ou enlève la croix.</span><span><b>Glisser</b> barre toutes les cases touchées. En partant d'une croix, le geste efface.</span><span><b>Double tap</b> tente un chat. Une erreur coûte un poisson.</span></div>
   <div class="help"><span><b>Révéler</b> trouve un chat, sans donner de points.</span><span><b>Indice</b> montre quoi barrer et pourquoi.</span><span><b>Souris</b> barre 3 cases sans chat.</span><span><b>Annuler</b> défait tes dernières croix, mais ne rend pas un poisson.</span><span><b>Recharge</b> : chaque nouveau niveau réussi rapporte 1 indice et 1 annulation, plus 1 chat à révéler s'il est sans erreur. Une souris s'ajoute tous les 5 niveaux. Au hasard, chaque victoire rapporte 1 indice, et une grille extrême 1 chat de plus.</span><span><b>Brouillon</b>, sur les grilles expertes et extrêmes : suppose des chats sans rien risquer. Tout s'efface en sortant.</span></div>
+  <button class="alt" data-save>Ma sauvegarde</button>
   <button class="alt" id="restart">Recommencer le niveau</button></div></dialog>
+
+<dialog id="dSave" aria-labelledby="tSave"><button class="close" data-close aria-label="Fermer"></button><div class="col"><h2 id="tSave" tabindex="-1" autofocus>Ma sauvegarde</h2>
+  <p id="cNow"></p>
+  <button class="big" id="cCopy">Copier mon code</button>
+  <textarea id="cOut" class="code" rows="4" readonly hidden aria-label="Mon code de sauvegarde"></textarea>
+  <p class="row" id="cTip" role="status"></p>
+  <label class="pasted">Restaurer une sauvegarde<textarea id="cIn" class="code" rows="3" placeholder="Colle ton code ici" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></textarea></label>
+  <p class="row" id="cSay" role="status"></p>
+  <button class="big" id="cDo" hidden>Restaurer</button><button class="big" id="cEnd">Continuer</button></div></dialog>
 
 <dialog id="dEnd" aria-labelledby="eTitle"><div class="col"><div class="star" id="eStar"></div><div class="crew" id="eCrew"></div><h2 id="eTitle" tabindex="-1" autofocus></h2><div class="fishes" id="eFish" role="img"></div><p class="total" id="eText"></p><p id="eNext"></p><div class="gain" id="eGain" aria-label="Aides gagnées"></div><button class="big" id="eGo"></button><button class="alt" id="eAlt"></button></div></dialog>
 
@@ -236,6 +249,7 @@ dialog[open]{animation:rise .34s var(--spring)}dialog[open]::backdrop{animation:
 <script src="levels.js"></script>
 <script src="cats.js"></script>
 <script src="fx.js"></script>
+<script src="code.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 </body>
