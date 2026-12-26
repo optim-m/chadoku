@@ -5,9 +5,10 @@ const $ = id => document.getElementById(id);
 if (typeof Fx === 'undefined') try { if (!sessionStorage.mix) { sessionStorage.mix = 1; location.reload(); } } catch { }
 document.body.insertAdjacentHTML('afterbegin', Art.sprite);
 const use = Art.use;
+const VERSION = '1.1', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
 const EMPTY = 0, CROSS = 1, CAT = 2, BAD = 3, HOLE = 4, GHOST = 5;
 const LIVES = 3;
-const COLOR = ['rouge', 'orange', 'jaune', 'vert clair', 'vert foncé', 'bleue', 'violette', 'mauve', 'rose', 'marron'];
+const COLOR = ['rouge', 'orange', 'jaune', 'verte', 'turquoise', 'bleue', 'violette', 'blanche', 'rose', 'grise'];   // dix noms différents : jamais deux nuances d'une même couleur
 const AIDES = [['cat', 'tReveal', 'catwink', 'Révéler'], ['bulb', 'tHint', 'bulb', 'Indice'], ['mouse', 'tMouse', 'mouse', 'Souris'], ['undo', 'tUndo', 'undo', 'Annuler']];
 const EMPTY_STOCK = { cat: 'Plus de chat à révéler. Un niveau sans erreur en rapporte un.', bulb: 'Plus d\'indice. Chaque nouveau niveau réussi en rapporte un.', mouse: 'Plus de souris. Tous les 5 niveaux réussis, tu en gagnes une.', undo: 'Plus d\'annulation. Chaque nouveau niveau réussi en rapporte une.' };
 const POSTER = 'fffgggfdffggfdfggiddfbiiddjiiidjjjii';   // grille 6×6 montrée, résolue, sur l'accueil
@@ -123,9 +124,10 @@ function drawBoard() {
   cells = [...b.querySelectorAll('.cell')]; b.insertAdjacentHTML('beforeend', '<div class="air low" aria-hidden="true"></div><div class="air" aria-hidden="true"></div>'); air = b.lastChild; cells.forEach((_, c) => paint(c));
 }
 function paint(c, delay = null, from = EMPTY) {   // delay : attente avant l'animation, null pour poser sans animer
-  const el = cells[c], v = G.st[c]; if (v === HOLE) return el.setAttribute('aria-label', where(c)); el.style.setProperty('--d', (delay || 0) + 'ms'); el.classList.toggle('no', v === CROSS); el.classList.toggle('cat', v === CAT); el.classList.toggle('bad', v === BAD); el.classList.toggle('ghost', v === GHOST); el.classList.toggle('new', !!G.keep && G.keep.st[c] !== v);
-  el.innerHTML = v === EMPTY ? '' : v === CAT || v === GHOST ? Art.kit(L.color[c]) : Fx.X;
-  if (delay !== null) { if (v === CROSS || v === BAD) Fx.draw(el, delay, K?.drag); else if (v === EMPTY && from === CROSS && !unseen(c)) Fx.rub(air, L.n, c, L.color[c], false, delay); }
+  const el = cells[c], v = G.st[c]; if (v === HOLE) return el.setAttribute('aria-label', where(c)); el.classList.toggle('no', v === CROSS); el.classList.toggle('cat', v === CAT); el.classList.toggle('bad', v === BAD); el.classList.toggle('ghost', v === GHOST); el.classList.toggle('new', !!G.keep && G.keep.st[c] !== v);
+  const soft = !!el.querySelector('.soft');
+  el.innerHTML = v === EMPTY ? '' : v === CAT || v === GHOST ? Art.kit(L.color[c]) : v === CROSS && el.classList.contains('new') ? Fx.SOFT : v === BAD ? Fx.BAD : Fx.X;
+  if (delay !== null) { if (v === CROSS || v === BAD) Fx.draw(el, delay, K?.drag); else if (v === EMPTY && from === CROSS && !unseen(c)) Fx.rub(air, L.n, c, L.color[c], soft, delay); }
   el.setAttribute('aria-label', `${where(c)}, ${['vide', 'barrée', 'chat trouvé', 'pas de chat ici', '', 'chat supposé'][v]}`);
 }
 const unseen = c => performance.now() < (cells[c].due || 0);          // croix décidée, mais pas encore tracée à l'écran
@@ -200,10 +202,10 @@ function autoCross(from) {
 function undo() {
   if (!G.undo.length) return say('Rien à annuler.');
   if (!G.keep && !stock('undo')) return say(EMPTY_STOCK.undo);
-  const held = new Set(S.set.auto && !G.keep ? found().flatMap(c => [...L.logic.conflicts[c]]) : []);   // reste barré tant que l'option est active
+  const held = new Set(S.set.auto ? found().flatMap(c => [...L.logic.conflicts[c]]) : []);   // reste barré tant que l'option est active
   while (G.undo.length) {
     const e = G.undo.pop(), live = e.filter(([c, from, to]) => G.st[c] === to && to !== CAT && (from || !held.has(c)));
-    if (e.own) G.keep.own = e.own;
+    if (e.own) G.keep.own = { ...e.own, auto: new Set([...e.own.auto].filter(c => !held.has(c))) };
     if (live.length) { live.reverse().forEach(([c, from], i) => put(c, from, Math.min(i * 28, 300))); if (!G.keep) spend('undo'); Fx.tool($('tUndo'), 'undo'); sound('erase'); hud(); if (right()) later(offerDraft, 500); return persist(); }
   }
   say('Rien à annuler.'); hud();
@@ -375,7 +377,7 @@ function offerAuto() {                // proposé une seule fois, au premier cha
   panel('Non merci'); say(H.text);      // lu par VoiceOver
 }
 function setAuto(v) { S.set.auto = v; S.set.asked = true; applySet(); save(); if (v && G && !over && !$('game').hidden) {
-  if (G.keep) { const k = G.keep, near = new Set(found().flatMap(c => [...L.logic.conflicts[c]])); k.st = k.st.map((s, c) => s === EMPTY && near.has(c) ? CROSS : s); k.own = { ...k.own, auto: new Set([...k.own.auto].filter(c => !near.has(c))) }; }   // la vraie partie en profite aussi
+  if (G.keep) { const k = G.keep, near = new Set(found().flatMap(c => [...L.logic.conflicts[c]])); k.st = k.st.map((s, c) => s === EMPTY && near.has(c) ? CROSS : s); k.own = { ...k.own, auto: new Set([...k.own.auto].filter(c => !near.has(c))) }; G.st.forEach((s, c) => s === CROSS && paint(c)); }   // la vraie partie en profite aussi
   autoCross(-1); hud(); persist(); } }
 /* L'indice à montrer. Tant que celui qu'on a payé n'est pas suivi, c'est lui qui revient, gratuitement, quoi qu'on ait barré
    d'autre. moved : un chat trouvé, une croix enlevée ou une étape barrée depuis ; l'explication ne tient plus, la conclusion si. */
@@ -387,7 +389,7 @@ function nextHint() {
     if (!p.bar && G.st[c] === CROSS) return { paid: true, h: wrongHint(c) };
     if (!p.bar && G.st[c] === EMPTY) return { paid: true, h: { text: moved || p.wrong ? 'Cet indice vaut toujours : un chat se cache dans cette case.' : p.text, mark: [c], look: [], act: 'Poser le chat', run: () => catch_(c, 100) } };
   }
-  return { paid: !!old, h: findHint(), fresh: true };
+  return { paid: !!old && (p.bar ? p.mark.some(c => G.st[c] === EMPTY) : G.st[p.mark[0]] !== CAT), h: findHint(), fresh: true };   // déjà suivi : le suivant se paie
 }
 function hint() {
   if (over) return; const { h, paid, fresh } = nextHint();
@@ -459,6 +461,7 @@ function home() {
 $('play').onclick = () => open(running() ? S.game.no : next(), true);
 $('pick').onclick = () => levels(); $('rand').onclick = () => chance();
 $('back').onclick = () => { if (G && !over) persist(); home(); }; $('gear').onclick = () => { closeHint(); $('optAnim').checked = !Fx.off(); $('dSet').showModal(); };
+for (const e of document.querySelectorAll('.ver')) e.textContent = `Version ${VERSION} du ${DAY}`;
 $('back').innerHTML = use('i-back'); $('gear').innerHTML = use('i-gear');
 let tab = 0; const TAB = 50, CH = 10;  // un onglet = 5 chapitres de 10 niveaux
 function levels(t) {
@@ -487,7 +490,7 @@ for (const [id, k] of [['optSound', 'sound'], ['optAuto', 'auto'], ['optPat', 'p
 /* ---------- Décor ---------- */
 {
   const mini = (k, x, c) => `<span class="mini">${[...Array(9).keys()].map(i => `<i class="k${k[i]}">${i === c ? use('cat3', 'cat') : x.includes(i) ? use('x') : ''}</i>`).join('')}</span>`;
-  $('rules').innerHTML = `<div>${mini('440444000', [0, 1, 3, 5], 4)}1 chat par couleur</div><div>${mini('666666666', [1, 3, 5, 7], 4)}1 chat par ligne et colonne</div><div>${mini('999999999', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne se touchent pas</div>`;
+  $('rules').innerHTML = `<div>${mini('330333666', [0, 1, 3, 5], 4)}1 chat par couleur</div><div>${mini('555555555', [1, 3, 5, 7], 4)}1 chat par ligne et colonne</div><div>${mini('111111111', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne se touchent pas</div>`;
   const w = parse(POSTER), hit = [...w.sol];
   $('wall').innerHTML = w.color.map((k, i) => `<i class="k${k}" style="--i:${(i / 6 | 0) + i % 6}">${w.sol.has(i) ? Art.kit(k) : w.logic.conflicts[hit[2]].has(i) || w.logic.conflicts[hit[3]].has(i) ? use('x', 'cross') : ''}</i>`).join('');
   const P = ['<circle cx="6" cy="6" r="2.2" fill="#000"/>', '<path d="M0 12L12 0M-3 3L3-3M9 15L15 9"/>', '<path d="M0 6H12"/>', '<path d="M6 0V12"/>', '<path d="M0 3L3 0L9 6L12 3M0 12L3 9L6 12M6 12"/>', '<circle cx="6" cy="6" r="3"/>', '<path d="M0 0L12 12M-3 9L3 15M9-3L15 3"/>', '<path d="M6 3V9M3 6H9"/>', '', '<path d="M0 6H12M6 0V12"/>'];

@@ -37,6 +37,10 @@ npm run build
 npm test
 ```
 
+À chaque livraison, augmenter `VERSION` dans `src/game.js` et `version` dans `package.json` : le numéro s'affiche sur l'accueil et dans les réglages.
+
+Changer les couleurs sans toucher aux grilles : modifier `--c0` à `--c9` dans `src/index.html` et `PAL` dans `tools/colorize.js`, puis `node tools/colorize.js repeindre`. `node test/lisible.js` vérifie que les dix couleurs restent assez éloignées.
+
 Refaire les grilles : `node tools/generate.js 5` remplit la réserve pendant cinq minutes, puis `node tools/colorize.js` choisit les grilles et écrit `src/levels.js`. Il faut alors augmenter `GRIDS` dans `src/game.js`.
 
 ## Crédits

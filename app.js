@@ -1,5 +1,18 @@
 // Version web : hors ligne, sauvegarde durable et invitation à installer. Absent de la version hébergée par Claude.
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { const look = () => document.hidden || r.update().catch(() => { }); look(); document.addEventListener('visibilitychange', look); }).catch(() => { }));
+// Ancienne page servie avec de nouveaux scripts, ou l'inverse : on recharge, une seule fois par version.
+if (document.documentElement.dataset.v !== '42c18734ef') try { if (sessionStorage.mix !== '42c18734ef') { sessionStorage.mix = '42c18734ef'; location.reload(); } } catch { }
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, $ = id => document.getElementById(id); let ready = false, mine = !!sw.controller;
+  addEventListener('load', () => sw.register('sw.js').then(r => { const look = () => document.hidden || r.update().catch(() => { }); look(); document.addEventListener('visibilitychange', look); }).catch(() => { }));
+  // Nouvelle version reçue pendant que le jeu est ouvert : elle s'installe dès qu'on est sur l'accueil, sans rien en cours à l'écran.
+  const swap = () => { if (ready && !$('home').hidden && !document.querySelector('dialog[open]')) { ready = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => {
+    if (!mine) return mine = true;       // toute première visite : le cache vient d'arriver, rien n'a changé
+    if (!ready) for (const e of document.querySelectorAll('.ver')) e.textContent += '. Une nouvelle version est prête, elle se charge au retour à l\'accueil.';
+    ready = true; swap();
+  });
+  document.addEventListener('click', () => setTimeout(swap, 0)); document.addEventListener('close', () => setTimeout(swap, 0), true);
+}
 {
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   if (installed) navigator.storage?.persist?.().catch(() => { });

@@ -10,6 +10,8 @@ const Fx = (() => {
   // étapes : [instant, x %, y %, échelle x, échelle y, rotation, opacité]
   const seq = (...k) => k.map(([offset, x = 0, y = 0, sx = 1, sy = sx, a = 0, opacity]) => ({ offset, transform: `translate(${x}%,${y}%) scale(${sx},${sy}) rotate(${a}deg)`, ...(opacity === undefined ? {} : { opacity }) }));
   const X = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18"/><path d="M18 6L6 18"/></svg>';
+  const SOFT = X.replace('"x"', '"x soft"').replace(/<path/, '<path class="o" d="M6 6L18 18"/><path class="o" d="M18 6L6 18"/><path');   // croix de brouillon : blanche, bordée de sombre
+  const BAD = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 7.6L16.4 16.4"/><path d="M16.4 7.6L7.6 16.4"/><circle cx="12" cy="12" r="11"/></svg>';   // case ratée
   const paw = '<svg aria-hidden="true"><use href="#paw"/></svg>', star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500L15 9L22.500 12L15 15L12 22.500L9 15L1.500 12L9 9Z"/></svg>', heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8Q2 3 7 3Q10.500 3 12 6Q13.500 3 17 3Q22 3 22 8C22 12 19 15.500 12 21Z"/></svg>';
 
   /* Élément éphémère : il s'anime puis disparaît. */
@@ -24,12 +26,13 @@ const Fx = (() => {
 
   /* ---------- Croix ---------- */
   function draw(cell, delay = 0, calmly) {   // calmly : pendant un glissement, la case ne rebondit pas
-    cell.querySelectorAll('.x path').forEach((p, i) => go(p, [{ strokeDashoffset: 18.6 }, { strokeDashoffset: 0 }], { duration: 120, delay: delay + i * 85, easing: 'cubic-bezier(.4,0,.3,1)' }));
+    cell.querySelectorAll('.x path').forEach((p, i) => go(p, [{ strokeDashoffset: 18.6 }, { strokeDashoffset: 0 }], { duration: 120, delay: delay + i % 2 * 85, easing: 'cubic-bezier(.4,0,.3,1)' }));
+    go(cell.querySelector('.x circle'), [{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay });
     if (!calmly) go(cell, seq([0], [.35, 0, 0, .88], [.7, 0, 0, 1.04], [1]), { duration: 240, delay });
   }
   const spot = (n, c) => ({ left: `calc((100% + var(--gap)) * ${(c % n) / n})`, top: `calc((100% + var(--gap)) * ${(c / n | 0) / n})`, width: `calc((100% + var(--gap)) / ${n} - var(--gap))`, height: `calc((100% + var(--gap)) / ${n} - var(--gap))` });
-  function rub(air, n, c, color, bad, delay = 0) {
-    puff(air, `gone k${color}`, X, spot(n, c), seq([0, 0, 0, 1, 1, 0, 1], [1, 0, 0, .3, .3, 70, 0]), { duration: 200, delay, easing: 'ease-in' });
+  function rub(air, n, c, color, soft, delay = 0) {
+    puff(air, `gone k${color}`, soft ? SOFT : X, spot(n, c), seq([0, 0, 0, 1, 1, 0, 1], [1, 0, 0, .3, .3, 70, 0]), { duration: 200, delay, easing: 'ease-in' });
   }
 
   /* ---------- Chats ---------- */
@@ -126,5 +129,5 @@ const Fx = (() => {
   calm.addEventListener?.('change', () => set(choice));
   document.addEventListener('visibilitychange', live);
   document.addEventListener('pointerdown', stir, { capture: true, passive: true });
-  return { off, go, set, clear, spot, X, draw, rub, look, blink, joy, hop, love, found, sweep, miss, mouse, deal, cheer, confetti, gloom, bump, count, tool, rise };
+  return { off, go, set, clear, spot, X, SOFT, BAD, draw, rub, look, blink, joy, hop, love, found, sweep, miss, mouse, deal, cheer, confetti, gloom, bump, count, tool, rise };
 })();
