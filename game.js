@@ -5,10 +5,10 @@ const $ = id => document.getElementById(id);
 if (typeof Fx === 'undefined') try { if (!sessionStorage.mix) { sessionStorage.mix = 1; location.reload(); } } catch { }
 document.body.insertAdjacentHTML('afterbegin', Art.sprite);
 const use = Art.use;
-const VERSION = '1.1', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
+const VERSION = '1.2', DAY = '26 décembre 2026';   // à augmenter à chaque livraison, comme dans package.json ; affichée sur l'accueil et dans les réglages
 const EMPTY = 0, CROSS = 1, CAT = 2, BAD = 3, HOLE = 4, GHOST = 5;
 const LIVES = 3;
-const COLOR = ['rouge', 'orange', 'jaune', 'verte', 'turquoise', 'bleue', 'violette', 'blanche', 'rose', 'grise'];   // dix noms différents : jamais deux nuances d'une même couleur
+const COLOR = ['rouge', 'orange', 'jaune', 'verte', 'turquoise', 'bleue', 'violette', 'canard', 'rose', 'grise'];   // dix noms différents : jamais deux nuances d'une même couleur
 const AIDES = [['cat', 'tReveal', 'catwink', 'Révéler'], ['bulb', 'tHint', 'bulb', 'Indice'], ['mouse', 'tMouse', 'mouse', 'Souris'], ['undo', 'tUndo', 'undo', 'Annuler']];
 const EMPTY_STOCK = { cat: 'Plus de chat à révéler. Un niveau sans erreur en rapporte un.', bulb: 'Plus d\'indice. Chaque nouveau niveau réussi en rapporte un.', mouse: 'Plus de souris. Tous les 5 niveaux réussis, tu en gagnes une.', undo: 'Plus d\'annulation. Chaque nouveau niveau réussi en rapporte une.' };
 const POSTER = 'fffgggfdffggfdfggiddfbiiddjiiidjjjii';   // grille 6×6 montrée, résolue, sur l'accueil
@@ -484,13 +484,17 @@ $('rList').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) retu
 $('restart').onclick = () => { $('dSet').close(); if (!(G.saved && isRnd(G.no))) open(G.no); };   // une grille au hasard gagnée ne se rejoue pas
 for (const b of document.querySelectorAll('[data-close]')) { b.innerHTML = use('x'); b.onclick = () => b.closest('dialog').close(); }
 for (const d of [$('dLevels'), $('dRand'), $('dSet')]) d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
-function applySet() { $('optSound').checked = S.set.sound; $('optAuto').checked = S.set.auto; $('optPat').checked = S.set.pat; document.body.classList.toggle('pat', S.set.pat); Fx.set(S.set.anim); $('optAnim').checked = !Fx.off(); if (TEST) $('optTest').checked = free(); }
+function applySet() { const m = S.set.theme === 'day' || S.set.theme === 'night' ? S.set.theme : ''; if (m) document.documentElement.dataset.mode = m; else delete document.documentElement.dataset.mode; for (const b of $('optTheme').children) b.setAttribute('aria-pressed', b.dataset.m === m);
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); for (const e of document.querySelectorAll('meta[name=theme-color]')) { e.dataset.own ||= e.content; e.content = m ? bg : e.dataset.own; }   // barre d'état de l'iPhone
+  $('optSound').checked = S.set.sound; $('optAuto').checked = S.set.auto; $('optPat').checked = S.set.pat; document.body.classList.toggle('pat', S.set.pat); Fx.set(S.set.anim); $('optAnim').checked = !Fx.off(); if (TEST) $('optTest').checked = free(); }
 for (const [id, k] of [['optSound', 'sound'], ['optAuto', 'auto'], ['optPat', 'pat'], ['optAnim', 'anim'], ['optTest', 'test']]) if ($(id)) $(id).onchange = e => { if (k === 'auto') return setAuto(e.target.checked); S.set[k] = e.target.checked; applySet(); save(); if (G && !$('game').hidden) hud(); };
+
+$('optTheme').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { S.set.theme = b.dataset.m; applySet(); save(); } };
 
 /* ---------- Décor ---------- */
 {
-  const mini = (k, x, c) => `<span class="mini">${[...Array(9).keys()].map(i => `<i class="k${k[i]}">${i === c ? use('cat3', 'cat') : x.includes(i) ? use('x') : ''}</i>`).join('')}</span>`;
-  $('rules').innerHTML = `<div>${mini('330333666', [0, 1, 3, 5], 4)}1 chat par couleur</div><div>${mini('555555555', [1, 3, 5, 7], 4)}1 chat par ligne et colonne</div><div>${mini('111111111', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne se touchent pas</div>`;
+  const mini = (k, x, c) => `<span class="mini">${[...Array(9).keys()].map(i => `<i${k[i] === '.' ? '' : ` class="k${k[i]}"`}>${i === c ? use('cat3', 'cat') : x.includes(i) ? use('x') : ''}</i>`).join('')}</span>`;
+  $('rules').innerHTML = `<div>${mini('11111.1..', [0, 1, 2, 3, 6], 4)}1 chat par couleur</div><div>${mini('111.1..1.', [0, 2, 4, 7], 1)}1 chat par ligne et colonne</div><div>${mini('111111111', [0, 1, 2, 3, 5, 6, 7, 8], 4)}Les chats ne peuvent pas se toucher</div>`;
   const w = parse(POSTER), hit = [...w.sol];
   $('wall').innerHTML = w.color.map((k, i) => `<i class="k${k}" style="--i:${(i / 6 | 0) + i % 6}">${w.sol.has(i) ? Art.kit(k) : w.logic.conflicts[hit[2]].has(i) || w.logic.conflicts[hit[3]].has(i) ? use('x', 'cross') : ''}</i>`).join('');
   const P = ['<circle cx="6" cy="6" r="2.2" fill="#000"/>', '<path d="M0 12L12 0M-3 3L3-3M9 15L15 9"/>', '<path d="M0 6H12"/>', '<path d="M6 0V12"/>', '<path d="M0 3L3 0L9 6L12 3M0 12L3 9L6 12M6 12"/>', '<circle cx="6" cy="6" r="3"/>', '<path d="M0 0L12 12M-3 9L3 15M9-3L15 3"/>', '<path d="M6 3V9M3 6H9"/>', '', '<path d="M0 6H12M6 0V12"/>'];
@@ -507,7 +511,7 @@ const fresh = () => { for (const k of ['game', 'rg']) S[k] = valid(S[k], k); };
 fresh(); applySet(); home();
 addEventListener('storage', e => {     // la partie avance dans un autre onglet : ne pas l'écraser d'ici avec une plus ancienne
   if (e.key !== KEY) return; const mine = G && !$('game').hidden && !over && begun(G.keep || G) && G.no;
-  try { const o = JSON.parse(e.newValue); if (!o) return; for (const k of ['game', 'rg']) if (!mine || slot(mine) !== k) S[k] = valid(o[k], k); merge({ done: o.done, used: o.used, rnd: o.rnd, tips: o.tips }); if (!$('home').hidden) home(); } catch { }
+  try { const o = JSON.parse(e.newValue); if (!o) return; for (const k of ['game', 'rg']) if (!mine || slot(mine) !== k) S[k] = valid(o[k], k); merge({ done: o.done, used: o.used, rnd: o.rnd, tips: o.tips }); if (o.set) { Object.assign(S.set, o.set); applySet(); } if (!$('home').hidden) home(); } catch { }
 });
 let started = false;
 function start(d) {

@@ -3,7 +3,7 @@
 // Règle : dans une même grille, deux couleurs ne se ressemblent jamais, voisines ou non. On prend donc les couleurs
 // les plus éloignées, on éloigne encore les zones voisines, et on en tient compte pour un daltonien (deutan, protan).
 const fs = require('fs'), L = require('../src/logic.js'), { TIER, slots, bank } = require('./plan.js'), ART = require('./dessins.js'), { SIM, see, de2000 } = require('./couleurs.js');
-const PAL = ['#EA3D3E', '#F4910C', '#F8F12D', '#16D578', '#42EFFF', '#2D9FFF', '#9461F0', '#FFF4EB', '#FBA0CD', '#7D8079'];   // mêmes valeurs que --c0 à --c9 dans index.html
+const PAL = ['#DF4249', '#FD8A06', '#FFEB3E', '#55E98D', '#42F3FF', '#3BA6FF', '#8D67D2', '#008B80', '#FFA9D4', '#ACA9A0'];   // mêmes valeurs que --c0 à --c9 dans index.html
 const D = {}; for (const k in SIM) { const c = PAL.map(h => see(h, k)); D[k] = c.map(a => c.map(b => de2000(a, b))); }
 const cvd = PAL.map((_, i) => PAL.map((_, j) => Math.min(D.deutan[i][j], D.protan[i][j])));
 let s = 20261223; const R = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -14,7 +14,7 @@ function paint({ n, reg, pin = [] }, test) {
   const rate = p => {
     let a = 99, b = 99; for (const [x, y] of E) { a = Math.min(a, D.normal[p[x]][p[y]]); b = Math.min(b, cvd[p[x]][p[y]]); }
     let g = 99, h = 99; const z = new Set(reg).size - reg.includes(-1); for (let i = 0; i < z; i++) for (let j = i + 1; j < z; j++) { g = Math.min(g, D.normal[p[i]][p[j]]); h = Math.min(h, cvd[p[i]][p[j]]); }
-    const dull = z < 8 ? p.slice(0, z).filter(x => x === 7 || x === 9).length : 0;                  // le blanc et le gris seulement quand il faut beaucoup de couleurs
+    const dull = z < 8 && p.slice(0, z).includes(9) ? 1 : 0;       // le gris seulement quand il faut beaucoup de couleurs
     return { v: g * 2 + Math.min(a, 40) * .8 + Math.min(b, 20) * .6 + Math.min(h, 14) * .3 - dull * 6, a, b, g };
   };
   for (let t = 0; t < 60; t++) {       // départs au hasard, puis échanges de deux couleurs tant que ça s'améliore

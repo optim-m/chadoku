@@ -1,6 +1,6 @@
 // Version web : hors ligne, sauvegarde durable et invitation à installer. Absent de la version hébergée par Claude.
 // Ancienne page servie avec de nouveaux scripts, ou l'inverse : on recharge, une seule fois par version.
-if (document.documentElement.dataset.v !== '42c18734ef') try { if (sessionStorage.mix !== '42c18734ef') { sessionStorage.mix = '42c18734ef'; location.reload(); } } catch { }
+if (document.documentElement.dataset.v !== '09c1a71f25') try { if (sessionStorage.mix !== '09c1a71f25') { sessionStorage.mix = '09c1a71f25'; location.reload(); } } catch { }
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker, $ = id => document.getElementById(id); let ready = false, mine = !!sw.controller;
   addEventListener('load', () => sw.register('sw.js').then(r => { const look = () => document.hidden || r.update().catch(() => { }); look(); document.addEventListener('visibilitychange', look); }).catch(() => { }));

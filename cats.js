@@ -9,9 +9,9 @@ const CATS = [
   { name: 'Confetti',  base: '#FFF9F0', ear: '#EE9A4A', earR: '#4A3D42', iris: '#78BA57', muzzle: '#FFFFFF', mark: 'calico' },
   { name: 'Siam',      base: '#F8E9D3', ear: '#5C4038', iris: '#3F92DB', muzzle: '#7A574B', mark: 'mask', night: true, dark: 3 },
   { name: 'Biscotte',  base: '#F5CDBB', ear: '#EDB9A4', iris: '#4FB3A3', muzzle: '#FBE1D5', mark: 'sphynx' },
-  { name: 'Moustache', base: '#B0957B', ear: '#977C62', iris: '#C6D34B', muzzle: '#F3E6D6', mark: 'tabby', markColor: '#5D4636' },
+  { name: 'Pirate',    base: '#FFFBF4', ear: '#FFFBF4', earR: '#453A44', iris: '#62A854', muzzle: '#FFF1EA', mark: 'patch', dark: 2 },
   { name: 'Domino',    base: '#453A44', ear: '#453A44', earR: '#F0A04B', iris: '#F4CE53', muzzle: '#FFF4E8', mark: 'split', dark: 1 },
-  { name: 'Pirate',    base: '#FFFBF4', ear: '#FFFBF4', earR: '#453A44', iris: '#62A854', muzzle: '#FFF1EA', mark: 'patch', dark: 2 }
+  { name: 'Moustache', base: '#B0957B', ear: '#977C62', iris: '#C6D34B', muzzle: '#F3E6D6', mark: 'tabby', markColor: '#5D4636' }
 ];   // dark : œil gauche (1), œil droit (2) ou les deux (3) sur un pelage sombre ; night : museau sombre
 
 const Art = (() => {

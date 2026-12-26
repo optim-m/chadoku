@@ -11,7 +11,7 @@ Un jeu de logique pour iPhone, jouable dans le navigateur : **https://optim-m.gi
 - Un tap barre une case, un glissement en barre plusieurs, un double tap tente un chat.
 - Une erreur coûte un poisson sur trois. Sans poisson, la grille est perdue.
 
-Le jeu compte 300 niveaux, six styles de grilles, un mode au hasard et des grilles extrêmes. Chaque grille a une seule solution, qui se trouve sans deviner.
+Le jeu compte 300 niveaux, six styles de grilles, un mode au hasard et des grilles extrêmes. Il a un mode jour et un mode nuit, au choix ou selon l'iPhone. Chaque grille a une seule solution, qui se trouve sans deviner.
 
 ## Installer sur l'iPhone
 
